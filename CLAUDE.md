@@ -776,6 +776,13 @@ asumir en qué quedó una fase anterior.
     30/12/2026, v1.452.0): una sola vez por persona y nunca solo por el nombre
     (`server/inv-enlace.js`). El mismo enlace sirve para «¿Cuál de tus equipos?» de Soporte y
     para firmar las actas. Quien no tenga usuario sigue firmando en papel.
+  - **Firmar las actas dentro de SinCo** (pedido del usuario, 30/12/2026, v1.454.0): Sistemas
+    pide la firma y la persona firma con su usuario. Firma solo la cuenta confirmada; para las
+    demás, también el administrador, el pedido no existe. Si el acta cambia, hay que pedirla otra
+    vez, y una firmada no se edita. Lo dibujado queda solo en el PDF: no se guarda aparte ni en el
+    navegador. `server/firmas.js` no sabe de actas (servirá para Gestión Humana, sin construir);
+    lo del Inventario va en `server/inv-firmas.js`. La hoja es una sola, `inventario-acta.js`, en
+    la pantalla y en el servidor. Subir el PDF firmado a mano sigue igual.
   - **El inventario anterior (Fases 369 a INV7) y el de inmuebles se
     retiraron** (07/12/2026, v1.332.0): `/activos/*` responde 410. **Sus 9
     tablas `activos*` y los PDF de actas en S3 no se borran**; borrarlos es una

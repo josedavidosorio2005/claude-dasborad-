@@ -7,6 +7,19 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.454.0 — 31/12/2026
+
+- **Firmar las actas del Inventario dentro de SinCo.** Al entregar, recibir o cambiar un equipo, en el acta manual y en «Una sola acta con todo», Sistemas puede marcar «Pedir firma en SinCo». También después, en «Actas», con «Pedir firma».
+- **A la persona le llega el aviso,** con su sonido, y el acta le sale en «Mis actas por firmar».
+- **También con el celular:** sale un código QR en la pantalla de Sistemas y en el PDF. Al escanearlo, SinCo pide iniciar sesión y abre esa acta, solo si es de esa persona. El código no lleva datos y no sirve para entrar sin clave.
+- **La persona lee el acta completa, marca la casilla y firma** con el dedo, un lápiz o el mouse. En blanco no se puede. Si se corta el internet, la firma no se pierde.
+- **Al firmar,** SinCo arma el PDF con la firma, el nombre, el número del acta, la fecha y la hora, y el acta queda «Firmada». Si es «Una sola acta con todo», se cierran las que cubre, igual que hoy. La persona puede descargar su copia.
+- **Si no está de acuerdo,** lo dice y escribe por qué. El acta no queda firmada y a Sistemas le llega el aviso.
+- **Si el acta cambia o se anula** antes de que la firmen, hay que pedir la firma otra vez. Una firmada no se edita: se abre solo para leerla.
+- **Quien no tenga usuario sigue igual:** el acta se imprime, se firma en papel y se sube.
+
+
+
 ## 1.452.0 — 31/12/2026
 
 - **Inventario Sistemas, «Usuarios de SinCo»:** en «Agentes» hay un botón nuevo para decir qué usuario de SinCo es de cada persona. Lo confirma Sistemas, una sola vez por persona. También sale en la ficha de cada una.

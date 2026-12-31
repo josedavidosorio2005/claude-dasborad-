@@ -8,8 +8,11 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.452.0` (ver `server/package.json`, expuesta en
+- **Versión**: `1.454.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **Inventario Sistemas, firmar las actas en SinCo (v1.454.0, 31/12; pedido del usuario):** punto 68 de pendientes. `server/firmas.js` (tabla `firmas_pedidos`) es una pieza aparte: el pedido, la persona, la huella y el PDF, sin saber de actas; lo del Inventario va en `server/inv-firmas.js` y se registra ahí.
+  Firma solo la cuenta que Sistemas confirmó (`inv_enlaces`); para las demás el pedido no existe. Se guarda copia de lo que se firma: si el acta cambia, el pedido ya no sirve. La hoja sale de un solo archivo (`inventario-acta.js`), en la pantalla y en el servidor. Lo dibujado viaja como trazos, queda solo en el PDF
+  y no se guarda en el navegador. Pantallas: `public/js/firmas.js` (la persona) e `inventario-firma.js` (Sistemas); el código QR, `public/js/qr.js`, sin nada de afuera. Una firmada en SinCo no se edita (`revisarFirmadas`). Pruebas: `firmas-30dic`, `firmas-firmar-31dic` y `firmas-pantalla-31dic`.
 - **Inventario Sistemas, qué usuario es de cada persona (v1.452.0, 30/12; decisión del usuario):** primera parte de la firma de actas (punto 68 de pendientes). `server/inv-enlace.js`, tabla `inv_enlaces`: una persona, una cuenta, confirmado por SISTEMAS o el administrador; nunca sale del nombre y nadie confirma ni quita la suya. Se guarda con la huella del documento de la persona y del nombre de la cuenta: si uno cambia, deja de valer hasta confirmarlo otra vez. `personaDe` lo resuelve siempre el servidor. Pantalla: «Usuarios de SinCo» en «Agentes» y la ficha (`inventario-enlace.js`, a mano). Prueba: `inventario-enlace-30dic.test.js`.
 - **Soporte a Sistemas, en Tickets (v1.451.0, 30/12; pedido del usuario):** pestaña «Soporte» de «Sugerencias / Tickets». Un pedido es una fila de `tickets` más lo suyo en `tickets_soporte` (`server/tickets-soporte.js`); sus comentarios van en `tickets_respuestas`. Lo pide cualquier empleado
   (`EMPLEADOS`, lista cerrada: un rol nuevo no entra solo; el cliente recibe 403), también a nombre de un compañero, y lo atienden SISTEMAS y el administrador. La prioridad la calcula `prioridadDe` en el servidor; cambiarla pide motivo. Todo queda en `tickets_soporte_eventos`, de donde salen el historial y los
@@ -1710,3 +1713,4 @@ mismo orden):
 - Tickets: pedir soporte a Sistemas, con prioridad automática, bandeja, foto y a nombre de un compañero (v1.451.0, 2026-12-30).
 - Soporte: el cupo de la foto se aparta antes de subirla (v1.451.1, 2026-12-31).
 - Inventario Sistemas: Sistemas confirma qué usuario de SinCo es de cada persona (v1.452.0, 2026-12-31).
+- Inventario Sistemas: firmar las actas dentro de SinCo, con código QR (v1.454.0, 2026-12-31).
