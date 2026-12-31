@@ -9,7 +9,6 @@ const bcrypt = require('bcryptjs');
 const { SESv2Client } = require('@aws-sdk/client-sesv2');
 const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
 const C = require('../soporte-correo');
-const EN = require('../inv-enlace');
 const L = require('../../public/js/tickets-soporte-logic.js');
 const { logEvent } = require('../routes/shared');
 
@@ -114,7 +113,7 @@ test('sin correo registrado no se anota ni sale: sin enlace confirmado, aunque e
   agentes(AG); db.prepare("UPDATE users SET nombre = 'Otra Persona Distinta' WHERE id = ?").run(ids.ana); await prueba('la cuenta pasó a otra persona'); db.prepare("UPDATE users SET nombre = 'Ana Inventada Prueba' WHERE id = ?").run(ids.ana);
   assert.equal(C.correoDe(db, 'u' + ids.ana), ANA); assert.equal(C.correoDe(db, 'm:admin'), null);
   // Lo perdió después de anotado y antes de salir.
-  const id = await pide('ana'); await cambia('sis', id, { estado: 'RESUELTO' }); EN; empleados([{ ...EMP, correo: '' }]); await vuelta(s);
+  const id = await pide('ana'); await cambia('sis', id, { estado: 'RESUELTO' }); empleados([{ ...EMP, correo: '' }]); await vuelta(s);
   assert.equal(lista().find((x) => x.destino === 'PERSONA' && x.ticketId === id).error, 'sin_correo'); assert.ok(s.salio.every((m) => m.Destination.ToAddresses[0] === SIS));
 });
 
@@ -185,7 +184,9 @@ test('un máximo por día; se avisa una sola vez en el Historial', async () => {
 test('borrar el pedido borra sus avisos; en pruebas nunca se usa el SES de verdad; el repo no trae ninguna dirección', async () => {
   const id = await pide('luz'); assert.equal((await request(app).delete('/api/tickets/' + id).set(H('maestro'))).status, 200); assert.equal(lista().length, 0);
   const err = console.error; console.error = () => {};
-  try { await pide('luz'); await C.procesar(db, { leer: async () => ON, logEvent }); assert.notEqual(lista()[0].estado, 'ENVIADO'); } finally { console.error = err; }
+  assert.throws(() => C.clienteSes({ NODE_ENV: 'test' }), /En pruebas no se envían correos/);
+  assert.equal(process.env.NODE_ENV, 'test'); // si no, la línea que sigue podría salir a internet
+  try { await pide('luz'); await C.procesar(db, { leer: async () => ON, logEvent }); assert.deepEqual([lista()[0].estado, lista()[0].error], ['INCIERTO', 'Error']); } finally { console.error = err; }
   assert.ok(!/[\w.]@[\w-]+\.\w/.test(fs.readFileSync(path.join(__dirname, '..', 'soporte-correo.js'), 'utf8')), 'ninguna dirección en el código');
   assert.ok(!JSON.stringify((await request(app).get(R).set(H('sis'))).body).includes('orreo":'), 'no sale al navegador');
 });

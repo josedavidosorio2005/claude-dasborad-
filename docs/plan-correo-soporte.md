@@ -1,47 +1,61 @@
 # Plan: avisos de Soporte por correo
 
-Solo el plan (31/12/2026, punto 73 de [`pendientes.md`](pendientes.md)). No hay nada construido ni contratado.
+Punto 73 de [`pendientes.md`](pendientes.md). **Estado (31/12/2026): el código está hecho y APAGADO** (`server/soporte-correo.js`). No se ha tocado AWS ni se ha enviado ningún correo real. Proveedor elegido: **Amazon SES**, porque el servidor ya tiene su cuenta de AWS y no hace falta una clave nueva.
 
-**Hoy SinCo no puede enviar correos:** no tiene la librería, ni el código, ni una cuenta de envío. Los avisos salen en la campana, con sonido, y solo se ven con SinCo abierto.
-
-## Qué haría
+## Qué hace
 
 | Cuándo | A quién |
 |---|---|
-| Se crea un pedido | A Sistemas |
-| Cambia de estado o le escriben | A quien lo pidió y, si lo pidió otra persona, a quien tiene la falla |
-| Queda resuelto | A los mismos, con el recordatorio de que lo pueden reabrir |
+| Se crea una solicitud | A Sistemas |
+| Otra persona le cambia el estado, o la resuelve | A quien la pidió, **solo si tiene un correo registrado** |
 
-**Qué lleva:** el número, el tipo de falla, la prioridad, el estado y «Ábrelo en SinCo», con el enlace. **Nunca** la descripción, los comentarios, la foto ni datos de clientes o pacientes.
+**Qué lleva:** el número, el tipo de falla, la prioridad, el estado (a quien la pidió) y el enlace a SinCo. **Nunca** la descripción, los comentarios, la foto, el equipo, nombres, teléfonos, cédulas ni datos de clientes: el texto sale de listas cerradas.
 
-## Con qué se envía
+**El correo registrado** es el de la ficha de Talento humano de esa persona. Se llega a él por el usuario que confirma Sistemas en «Usuarios de SinCo», nunca por el nombre. Mientras no esté confirmada, esa persona sigue solo con la campana.
 
-| Opción | Costo | A favor | En contra |
-|---|---|---|---|
-| **ZeptoMail, de Zoho (recomendada)** | US$2,50 por 10.000 correos; el crédito vale 6 meses | Es para avisos automáticos. Unos US$5 al año | Hay que crear la cuenta y comprar el crédito |
-| Un buzón de la empresa, por SMTP | Desde US$1 al mes, si hay que crear uno | Ya se conoce | Tiene topes por hora y Zoho no lo recomienda para avisos automáticos |
-| Amazon SES | Desde US$0,10 por 1.000 correos | El más barato | Hay que tocar AWS y pedir que la cuenta salga del modo de pruebas |
+## Reglas
 
-Los precios son los publicados el 31/12/2026. Los US$5 al año salen de un estimado de unos 800 correos al mes: alcanzaría con una compra cada 6 meses.
+- **La solicitud manda.** El aviso se anota en una lista de espera (`soporte_correos`) y sale después, en menos de un minuto. Si el correo falla, la solicitud ya está guardada y la campana suena igual.
+- **No sale dos veces.** Hay un aviso por movimiento y destino, y se marca antes de enviarlo. Si no se sabe si salió (se cortó la conexión o se reinició el servidor), no se repite: queda «INCIERTO». Solo se reintenta lo que con seguridad no salió (a los 1, 5, 15 y 60 minutos).
+- **El error queda anotado** en la lista y en el Historial (`SOPORTE_CORREO`), con un código y sin la dirección.
+- **Tope:** 150 correos en 24 horas.
+- **Al apagarlo** deja de enviar en menos de un minuto, y lo que estaba en espera no sale después.
 
-## Qué haría falta
+## Configuración (SSM, tipo String; la pone el usuario)
 
-1. **El envío, en el servidor:** una lista de espera en la base, con reintentos. Si el correo falla, el pedido queda guardado igual y la campana suena igual.
-2. **Apagado hasta que exista la clave.** Va en SSM, nunca en el código, como las de Wolkvox.
-3. **El correo de cada persona.** Las cuentas de SinCo no lo guardan. Dos caminos: un campo nuevo en la cuenta, o el de su ficha de Talento humano con el usuario que Sistemas confirma (v1.452.0). Se recomienda el segundo: ya existe y no se escribe dos veces. Quien no tenga, sigue con la campana.
-4. **Los registros del dominio (DNS)** del proveedor. Sin ellos, los correos caen en no deseados.
-5. **Un tope por día** y un solo correo cada pocos minutos por pedido, para no llenarle el buzón a nadie.
+| Parámetro | Qué es |
+|---|---|
+| `SOPORTE_CORREO_ACTIVO` | `1` lo enciende. Sin él, o con otro valor, está apagado |
+| `SOPORTE_CORREO_REMITENTE` | La dirección de la que salen |
+| `SOPORTE_CORREO_SISTEMAS` | La dirección de Sistemas |
 
-## Qué haría el usuario
+Van en la misma ruta de los demás parámetros. Se leen cada minuto: no hay que reiniciar. **Las direcciones nunca se escriben en el repo**, que es público. Si falta una o está mal escrita, queda apagado y el registro del servidor dice cuál.
 
-1. Elegir la opción.
-2. Crear la cuenta de envío y comprar el crédito.
-3. Poner en el dominio los registros que dé el proveedor.
-4. Decir a qué correo le llega a Sistemas.
-5. Crear la clave en SSM y dar el OK para encenderlo.
+## Qué haría el usuario, en orden
+
+1. En Amazon SES, región N. Virginia, agregar el dominio como remitente. Da 3 registros CNAME.
+2. Poner esos 3 registros en el DNS, donde se creó «sinco». El correo de la empresa no cambia.
+3. En SES, verificar el correo de Sistemas: llega un enlace y se abre. Con eso alcanza para empezar (200 correos al día, solo a direcciones verificadas).
+4. En IAM, dar al usuario del servidor el permiso `ses:SendEmail`, limitado al remitente (`ses:FromAddress`) y a la IP fija del servidor (`aws:SourceIp`).
+5. Crear los tres parámetros de SSM. El de encender, al final.
+
+Para avisarle también a cada persona hay que pedir que la cuenta de SES salga del modo de pruebas (AWS contesta en hasta 96 horas). Antes de eso, SES rechaza esos correos y cada rechazo queda anotado.
+
+## Costo
+
+Menos de US$0,20 al mes con unos 800 correos (US$0,16 por cada 1.000, sin mensualidad). Precio publicado, visto el 31/12/2026: confirmarlo antes de empezar.
+
+## Cómo se revierte
+
+Poner `SOPORTE_CORREO_ACTIVO` en `0`. Después, si se quiere, quitar el permiso, el dominio en SES y los 3 registros. No se pierde ninguna solicitud. La tabla `soporte_correos` puede quedarse: no guarda direcciones.
+
+## Falta
+
+- Que el usuario haga los pasos de AWS y dé el OK para encenderlo.
+- Decidir si, cuando alguien pide a nombre de un compañero, el aviso también le llega al compañero. Hoy va solo a quien la pidió.
 
 ## Fuentes
 
-- ZeptoMail: https://zoho.com/zeptomail/pricing.html y https://help.zoho.com/portal/en/kb/zeptomail/faqs/subscription
-- Zoho Mail: https://www.zoho.com/mail/zohomail-pricing.html, https://www.zoho.com/mail/help/zoho-smtp.html y https://www.zoho.com/mail/help/adminconsole/rates-and-limits.html
-- Amazon SES: https://aws.amazon.com/ses/pricing/ y https://aws.amazon.com/ses/faqs/
+- https://aws.amazon.com/ses/pricing/ y https://aws.amazon.com/blogs/messaging-and-targeting/introducing-amazon-simple-email-service-ses-pricing-plans/
+- https://docs.aws.amazon.com/ses/latest/dg/request-production-access.html
+- https://docs.aws.amazon.com/ses/latest/dg/control-user-access.html

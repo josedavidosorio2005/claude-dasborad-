@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.455.0 — 31/12/2026
+
+- **Soporte, avisos por correo (listos, pero apagados):** SinCo ya puede avisarle a Sistemas por correo cuando llega una solicitud, y a quien la pidió cuando cambia de estado o se resuelve. Todavía no sale ninguno: falta configurar el servicio de envío y encenderlo.
+- **Qué llevan:** el número, el tipo de falla, la prioridad, el estado y el enlace a SinCo. Nunca lo que escribió la persona, la foto ni datos de clientes.
+- **Si un correo falla,** la solicitud queda guardada igual y la campana sigue sonando.
+
+
+
 ## 1.453.0 — 31/12/2026
 
 - **Soporte, un tablero para Sistemas:** cuántos pedidos hubo cada mes, cuántos están resueltos, cuántos siguen pendientes y cuáles son las fallas más comunes. Se puede ver un mes o todos (los últimos 12). Está en «Sugerencias / Tickets» › «Soporte» › «Tablero», y solo lo ven Sistemas y el administrador.

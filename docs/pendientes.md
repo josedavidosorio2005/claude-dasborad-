@@ -124,7 +124,7 @@ Pueden estar superadas por lo que se hizo después. **Recomendación:** pasarle 
 | 12 | **Molano:** está apagado. El 18/12, el día de la prueba, no hubo llamadas | Elegir un día con llamadas y dar el OK a 2 consultas |
 | 38 | **ORLANT, Calidad:** 30 monitoreos de personas sin usuario de asesor | Si siguen en la campaña, crear el usuario y enlazarlos. Si no, dejarlo |
 | 72 | **La sesión se cierra antes de las 8 horas** (revisado el 31/12, sin cambiar nada). Publicar una versión no la cierra. La cierra recargar la página: la mayoría de las veces hubo una versión nueva en medio, con su aviso y su botón «Recargar ahora» | Que ese botón conserve la misma sesión, con la hora en que ya vencía: no la alarga. Son unas 40 líneas. Recargar con F5 seguiría pidiendo la clave, a propósito, por los equipos compartidos. Mientras tanto, publicar menos veces en horario de trabajo |
-| 73 | **Soporte a Sistemas, avisos por correo:** hoy SinCo no puede enviar correos | El plan, el costo y lo que haría el usuario están en [`plan-correo-soporte.md`](plan-correo-soporte.md) |
+| 73 | **Soporte a Sistemas, avisos por correo:** el código está hecho y apagado (v1.455.0); falta la parte de AWS, que la hace el usuario | El plan, el costo y lo que haría el usuario están en [`plan-correo-soporte.md`](plan-correo-soporte.md) |
 
 ### Con fecha
 

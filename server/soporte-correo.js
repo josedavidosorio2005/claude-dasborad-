@@ -183,4 +183,4 @@ function iniciar(db, deps) {
   return { detener: () => clearInterval(t) };
 }
 
-module.exports = { crearTablas, activo, refrescar, encolar, correoDe, armar, claseDeFalla, procesar, recuperar, iniciar, PARAMETROS, ENLACE, TOPE_DIA, ESPERAS_MIN };
+module.exports = { crearTablas, activo, refrescar, encolar, correoDe, armar, claseDeFalla, procesar, recuperar, iniciar, clienteSes, PARAMETROS, ENLACE, TOPE_DIA, ESPERAS_MIN };
