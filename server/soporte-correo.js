@@ -1,9 +1,10 @@
 // soporte-correo.js — 31/12/2026 (pedido del usuario; docs/plan-correo-soporte.md): los avisos de Soporte por correo, con Amazon SES. APAGADO por defecto. Reglas:
-//   - a Sistemas, cuando se crea una solicitud; a quien la pidió, cuando otra persona le cambia el estado, y solo si tiene un correo registrado;
-//   - el correo lleva el número, el tipo de falla, la prioridad, el estado y el enlace a SinCo. NUNCA la descripción, los comentarios, la foto, el equipo ni nombres:
+//   - SOLO a Sistemas y SOLO cuando se crea una solicitud. Quien la pidió ve los cambios dentro de SinCo: el correo de su ficha de Talento humano no se usa
+//     (decisión del usuario, 31/12/2026);
+//   - el correo lleva el número, el tipo de falla, la prioridad y el enlace a SinCo. NUNCA la descripción, los comentarios, la foto, el equipo ni nombres:
 //     todo sale de listas cerradas (tickets-soporte-logic.js);
 //   - la solicitud manda: el aviso se anota en una lista de espera (soporte_correos) y se envía después, aparte. Si algo falla, la solicitud ya quedó guardada;
-//   - no sale dos veces: un aviso por movimiento y destino (UNIQUE), se marca ANTES de enviarlo, y si no se sabe si salió (se cortó la conexión o se reinició el
+//   - no sale dos veces: un aviso por solicitud (UNIQUE), se marca ANTES de enviarlo, y si no se sabe si salió (se cortó la conexión o se reinició el
 //     servidor) no se repite: queda INCIERTO. Solo se reintenta lo que con seguridad no salió;
 //   - ninguna dirección se guarda en la lista, en el registro ni en el Historial.
 // Configuración, en SSM (tipo String) y nunca en el repo: SOPORTE_CORREO_ACTIVO («1» enciende), SOPORTE_CORREO_REMITENTE y SOPORTE_CORREO_SISTEMAS. Se lee cada minuto,
@@ -24,15 +25,13 @@ function crearTablas(db) {
 CREATE TABLE IF NOT EXISTS soporte_correos (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   ticketId INTEGER NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
-  eventoId INTEGER NOT NULL,
-  destino TEXT NOT NULL CHECK (destino IN ('SISTEMAS','PERSONA')),
+  eventoId INTEGER NOT NULL UNIQUE,
   estado TEXT NOT NULL DEFAULT 'PENDIENTE',
   intentos INTEGER NOT NULL DEFAULT 0,
   proximo TEXT NOT NULL,
   error TEXT,
   createdAt TEXT NOT NULL,
-  ultimoAt TEXT,
-  UNIQUE (eventoId, destino)
+  ultimoAt TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_soporte_correos ON soporte_correos(estado, proximo);
 `);
@@ -75,32 +74,18 @@ async function refrescar(leer = () => _leerSsm(process.env)) {
 
 // ── Anotar ── Lo llama tickets-soporte.js con cada movimiento, dentro de su transacción. Nunca lanza: si no se puede anotar, la solicitud sigue.
 function encolar(db, ev, ahora) {
-  if (!cfg) return;
+  if (!cfg || ev.tipo !== 'CREADO') return;
   try {
-    const poner = (destino) => db.prepare('INSERT OR IGNORE INTO soporte_correos (ticketId, eventoId, destino, proximo, createdAt) VALUES (?,?,?,?,?)').run(ev.ticketId, ev.id, destino, ahora, ahora);
-    if (ev.tipo === 'CREADO') poner('SISTEMAS');
-    if (ev.tipo === 'ESTADO' || ev.tipo === 'REABIERTO') {
-      const s = db.prepare('SELECT creoClave FROM tickets_soporte WHERE ticketId = ?').get(ev.ticketId);
-      if (s && s.creoClave !== ev.autorClave && correoDe(db, s.creoClave)) poner('PERSONA');
-    }
+    db.prepare('INSERT OR IGNORE INTO soporte_correos (ticketId, eventoId, proximo, createdAt) VALUES (?,?,?,?)').run(ev.ticketId, ev.id, ahora, ahora);
   } catch (e) { console.error('[soporte-correo] no se pudo anotar el aviso del pedido #' + ev.ticketId + ': ' + ((e && e.code) || 'error')); }
-}
-// El correo de quien pidió: el de su ficha de Talento humano, por el usuario que confirmó Sistemas (inv-enlace.js); nunca por el nombre. Sin eso, null.
-function correoDe(db, clave) {
-  const m = /^u(\d+)$/.exec(String(clave));
-  if (!m) return null; // el administrador maestro no tiene ficha
-  const persona = require('./inv-enlace').personaDe(db, { id: Number(m[1]) });
-  return persona ? direccion(require('./inv-vinculo').correoDePersona(db, persona)) : null;
 }
 
 // ── El correo ──
-const _ESTADO_DICE = { ESPERANDO: 'Sistemas espera una respuesta tuya.', RESUELTO: 'Si no quedó bien, la puedes reabrir en SinCo.' };
 function armar(f) {
-  const sis = f.destino === 'SISTEMAS', falla = L.soporteProblemaLbl(f.problema), prioridad = L.soportePrioridadLbl(f.prioridad), estado = L.soporteEstadoLbl(f.despues);
+  const falla = L.soporteProblemaLbl(f.problema), prioridad = L.soportePrioridadLbl(f.prioridad);
   return {
-    asunto: sis ? `Soporte n.º ${f.ticketId}: ${falla} (${prioridad})` : `Tu solicitud de soporte n.º ${f.ticketId}: ${estado}`,
-    texto: [sis ? 'Hay una solicitud de soporte nueva.' : 'Tu solicitud de soporte cambió de estado.', '',
-      'Número: ' + f.ticketId, 'Falla: ' + falla, 'Prioridad: ' + prioridad, ...(sis ? [] : ['Estado: ' + estado]), ...(!sis && _ESTADO_DICE[f.despues] ? ['', _ESTADO_DICE[f.despues]] : []), '',
+    asunto: `Soporte n.º ${f.ticketId}: ${falla} (${prioridad})`,
+    texto: ['Hay una solicitud de soporte nueva.', '', 'Número: ' + f.ticketId, 'Falla: ' + falla, 'Prioridad: ' + prioridad, '',
       'Ábrela en SinCo, en «Sugerencias / Tickets» › «Soporte»:', ENLACE, '', 'Es un aviso automático: no respondas este correo.'].join('\n'),
   };
 }
@@ -138,13 +123,11 @@ async function procesar(db, opts) {
     if (!(await refrescar(o.leer))) return r;
     if (!cfg) { r.omitidos = db.prepare("UPDATE soporte_correos SET estado = 'OMITIDO', error = 'apagado' WHERE estado = 'PENDIENTE'").run().changes; return r; }
     const { de, sistemas } = cfg;
-    const filas = db.prepare(`SELECT c.id, c.ticketId, c.destino, c.intentos, s.problema, s.prioridad, s.creoClave, e.despues FROM soporte_correos c JOIN tickets_soporte s ON s.ticketId = c.ticketId
-      JOIN tickets_soporte_eventos e ON e.id = c.eventoId WHERE c.estado = 'PENDIENTE' AND c.proximo <= ? ORDER BY c.id LIMIT ${POR_VUELTA}`).all(reloj().toISOString());
+    const filas = db.prepare(`SELECT c.id, c.ticketId, c.intentos, s.problema, s.prioridad FROM soporte_correos c JOIN tickets_soporte s ON s.ticketId = c.ticketId
+      WHERE c.estado = 'PENDIENTE' AND c.proximo <= ? ORDER BY c.id LIMIT ${POR_VUELTA}`).all(reloj().toISOString());
     let cliente = null;
     for (const f of filas) {
-      const quien = f.destino === 'SISTEMAS' ? 'a Sistemas' : 'a quien lo pidió', desde = new Date(reloj().getTime() - 24 * 3600000).toISOString();
-      const para = f.destino === 'SISTEMAS' ? sistemas : correoDe(db, f.creoClave);
-      if (!para) { cerrar(f.id, 'OMITIDO', 'sin_correo'); r.omitidos++; continue; }
+      const desde = new Date(reloj().getTime() - 24 * 3600000).toISOString();
       if (db.prepare("SELECT COUNT(*) n FROM soporte_correos WHERE estado IN ('ENVIADO','INCIERTO') AND ultimoAt >= ?").get(desde).n >= TOPE_DIA) {
         const primero = !db.prepare("SELECT 1 FROM soporte_correos WHERE error = 'tope_del_dia' AND ultimoAt >= ?").get(desde);
         cerrar(f.id, 'OMITIDO', 'tope_del_dia'); r.omitidos++;
@@ -155,7 +138,7 @@ async function procesar(db, opts) {
       if (db.prepare("UPDATE soporte_correos SET estado = 'ENVIANDO', intentos = intentos + 1, ultimoAt = ? WHERE id = ? AND estado = 'PENDIENTE'").run(reloj().toISOString(), f.id).changes !== 1) continue;
       try {
         cliente = cliente || o.cliente || clienteSes(process.env);
-        await _enviar(cliente, de, para, armar(f));
+        await _enviar(cliente, de, sistemas, armar(f));
         cerrar(f.id, 'ENVIADO'); r.enviados++;
       } catch (e) {
         const x = claseDeFalla(e), espera = ESPERAS_MIN[f.intentos];
@@ -164,7 +147,7 @@ async function procesar(db, opts) {
         } else {
           const incierto = x.que === 'INCIERTO';
           cerrar(f.id, incierto ? 'INCIERTO' : 'ERROR', x.codigo); r.fallidos++;
-          avisar(f, 'el aviso por correo ' + quien + (incierto ? ' quizá no salió; no se repite' : ' no salió') + ' (' + x.codigo + '). La solicitud está guardada');
+          avisar(f, 'el aviso por correo a Sistemas' + (incierto ? ' quizá no salió; no se repite' : ' no salió') + ' (' + x.codigo + '). La solicitud está guardada');
         }
       }
     }
@@ -183,4 +166,4 @@ function iniciar(db, deps) {
   return { detener: () => clearInterval(t) };
 }
 
-module.exports = { crearTablas, activo, refrescar, encolar, correoDe, armar, claseDeFalla, procesar, recuperar, iniciar, clienteSes, PARAMETROS, ENLACE, TOPE_DIA, ESPERAS_MIN };
+module.exports = { crearTablas, activo, refrescar, encolar, armar, claseDeFalla, procesar, recuperar, iniciar, clienteSes, PARAMETROS, ENLACE, TOPE_DIA, ESPERAS_MIN };

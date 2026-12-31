@@ -10,8 +10,8 @@ narrativo de cada fase, fase por fase, vive en
 
 - **Versión**: `1.455.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
-- **Soporte, avisos por correo, APAGADOS (v1.455.0, 31/12; pedido del usuario):** `server/soporte-correo.js`, con Amazon SES. Cada movimiento se anota en `soporte_correos` (`encolar`, dentro de `anotar` de `tickets-soporte.js`; nunca lanza) y `procesar` lo envía aparte, cada minuto. A Sistemas al crear; a quien la pidió, si otra persona cambia el estado y tiene
-  correo en su ficha de Talento humano por el usuario confirmado (`correoDe`). Se marca antes de enviar y lo dudoso no se repite. Solo enciende con `SOPORTE_CORREO_ACTIVO=1`, `SOPORTE_CORREO_REMITENTE` y `SOPORTE_CORREO_SISTEMAS` en SSM, que pone el usuario. Pasos: `docs/plan-correo-soporte.md`. Prueba: `soporte-correo-31dic.test.js`.
+- **Soporte, aviso por correo a Sistemas, APAGADO (v1.455.0, 31/12; pedido del usuario):** `server/soporte-correo.js`, con Amazon SES. Cada solicitud nueva se anota en `soporte_correos` (`encolar`, dentro de `anotar` de `tickets-soporte.js`; nunca lanza) y `procesar` lo envía aparte, cada minuto. **Solo a Sistemas y solo al crear:** la persona ve los cambios en SinCo y el
+  correo de su ficha de Talento humano no se usa (decisión del usuario, 31/12). Se marca antes de enviar y lo dudoso no se repite. Solo enciende con `SOPORTE_CORREO_ACTIVO=1`, `SOPORTE_CORREO_REMITENTE` y `SOPORTE_CORREO_SISTEMAS` en SSM, que pone el usuario. Pasos: `docs/plan-correo-soporte.md`. Prueba: `soporte-correo-31dic.test.js`.
 - **Soporte, tablero y fallas (v1.453.0, 31/12; pedido del usuario):** `GET /tickets/soporte/tablero` (solo SISTEMAS y el administrador; los demás, 403) devuelve conteos por mes y falla de los últimos 12 meses, en hora de Colombia (`tablero`, en `server/tickets-soporte.js`): ni textos ni nombres. Cada pedido cuenta en el mes en que se hizo; resuelto es
   Resuelto o Cerrado. El dibujo es `soporteTableroHtml` (`tickets-soporte-logic.js`). Fallas nuevas: Office o su licencia, Contraseña y Correo; «Correo o claves» ya no se ofrece, pero se sigue recibiendo y viendo (`SOPORTE_PROBLEMAS_ANTES`). Sistemas puede corregir la falla (movimiento `PROBLEMA`; a la persona no le suena) y la bandeja se
   filtra por ella. Sin tablas ni migración. Prueba: `tickets-soporte-tablero-31dic.test.js`.
@@ -1719,4 +1719,4 @@ mismo orden):
 - Inventario Sistemas: Sistemas confirma qué usuario de SinCo es de cada persona (v1.452.0, 2026-12-31).
 - Inventario Sistemas: el formulario de Torre ya no pide el serial de la pantalla; lo guardado y los Excel de antes se conservan (v1.452.1, 2026-12-31).
 - Tickets, Soporte: tablero de Sistemas por mes y por falla, y fallas más exactas (v1.453.0, 2026-12-31).
-- Tickets, Soporte: avisos por correo con Amazon SES, apagados (v1.455.0, 2026-12-31).
+- Tickets, Soporte: aviso por correo a Sistemas con Amazon SES, apagado (v1.455.0, 2026-12-31).

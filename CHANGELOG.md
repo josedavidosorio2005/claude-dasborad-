@@ -9,9 +9,9 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 ## 1.455.0 — 31/12/2026
 
-- **Soporte, avisos por correo (listos, pero apagados):** SinCo ya puede avisarle a Sistemas por correo cuando llega una solicitud, y a quien la pidió cuando cambia de estado o se resuelve. Todavía no sale ninguno: falta configurar el servicio de envío y encenderlo.
-- **Qué llevan:** el número, el tipo de falla, la prioridad, el estado y el enlace a SinCo. Nunca lo que escribió la persona, la foto ni datos de clientes.
-- **Si un correo falla,** la solicitud queda guardada igual y la campana sigue sonando.
+- **Soporte, aviso por correo a Sistemas (listo, pero apagado):** SinCo ya puede avisarle a Sistemas por correo cuando llega una solicitud. Todavía no sale ninguno: falta configurar el servicio de envío y encenderlo. Quien la pidió ve los cambios dentro de SinCo, como siempre.
+- **Qué lleva:** el número, el tipo de falla, la prioridad y el enlace a SinCo. Nunca lo que escribió la persona, la foto ni datos de clientes.
+- **Si el correo falla,** la solicitud queda guardada igual y la campana sigue sonando.
 
 
 

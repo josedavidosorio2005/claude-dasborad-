@@ -29703,15 +29703,14 @@ Pedido del usuario: la categoría por tipo de falla, quién lo pidió y quién l
 - **Comprobado en pantalla** a 375, 768 y 1440, en claro y en oscuro, con 238 pedidos inventados en doce meses: 16 comprobaciones en cada ancho.
 - **Prueba:** `tickets-soporte-tablero-31dic.test.js` (9). Con 18 daños puestos a propósito, las pruebas notan los 18. **Se revierte** con un PR que deshaga el merge; antes, mirar si hay pedidos con las tres fallas nuevas: se seguirían viendo, con su código en vez del nombre.
 
-## 31/12/2026: Soporte, avisos por correo con Amazon SES, apagados (v1.455.0)
+## 31/12/2026: Soporte, aviso por correo a Sistemas con Amazon SES, apagado (v1.455.0)
 
-Pedido del usuario: el código que arma y envía los avisos, apagado por defecto y probado con un envío simulado, sin tocar AWS ni enviar ningún correo real.
+Pedido del usuario: el código que arma y envía el aviso, apagado por defecto y probado con un envío simulado, sin tocar AWS ni enviar ningún correo real.
 
-- **A quién:** a Sistemas, cuando se crea una solicitud; a quien la pidió, cuando otra persona le cambia el estado, solo si tiene un correo registrado. Lo que hace ella misma no le llega.
-- **El correo registrado:** ya existía, en la ficha de Talento humano. Se llega por el usuario que confirma Sistemas (v1.452.0) y el vínculo de la ficha, nunca por el nombre. Un retirado no recibe. No sale al navegador ni al Inventario.
-- **Qué lleva:** número, falla, prioridad, estado y enlace. Todo sale de listas cerradas; la descripción ni siquiera se lee al armarlo.
+- **A quién:** solo a Sistemas y solo cuando se crea una solicitud. La primera versión también le avisaba a quien la pidió, con el correo de su ficha de Talento humano. El usuario decidió el mismo día que ese correo no se usa: se quitó antes de publicar, y la persona ve los cambios dentro de SinCo.
+- **Qué lleva:** número, falla, prioridad y enlace. Todo sale de listas cerradas; ni la descripción ni quién la pidió se leen al armarlo.
 - **Si falla:** la solicitud ya está guardada. El error queda en la lista y en el Historial, con un código y sin la dirección. Tampoco se cae si no se puede anotar el aviso.
-- **Que no salga dos veces:** un aviso por movimiento y destino, marcado antes de enviarlo y sin los reintentos de la librería. Un corte a mitad, un error 500 o un reinicio lo dejan «INCIERTO», y no se repite. Solo se reintenta un límite (429) o no haberse podido conectar.
+- **Que no salga dos veces:** un aviso por solicitud, marcado antes de enviarlo y sin los reintentos de la librería. Un corte a mitad, un error 500 o un reinicio lo dejan «INCIERTO», y no se repite. Solo se reintenta un límite (429) o no haberse podido conectar.
 - **Apagado:** sin los tres parámetros de SSM no anota nada, así que al encenderlo no salen avisos viejos. Se leen cada minuto. Si SSM no responde, espera.
 - **Dependencia nueva:** `@aws-sdk/client-sesv2`, en la misma versión que las otras de AWS; las demás no se movieron.
 - **Tabla nueva:** `soporte_correos`, sin direcciones ni textos. No vacía la caché de los tableros.

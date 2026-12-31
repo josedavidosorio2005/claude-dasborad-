@@ -35,7 +35,7 @@ const PRIVADO = 'El paciente Pedro Privado, cédula 1098765432, celular 31098765
 let n = 0;
 const pide = async (u, x) => { const r = await request(app).post(R).set(H(u)).send({ problema: 'MONITOR', puede: 'NO', varios: false, descripcion: PRIVADO + ' ' + ++n, ...x }); assert.equal(r.status, 201, JSON.stringify(r.body)); return r.body.ticket.id; };
 const cambia = async (u, id, x) => { const version = db.prepare('SELECT version FROM tickets_soporte WHERE ticketId = ?').get(id).version, r = await request(app).put(R + '/' + id).set(H(u)).send({ version, ...x }); assert.equal(r.status, 200, JSON.stringify(r.body)); };
-const lista = () => db.prepare('SELECT ticketId, destino, estado, intentos, error FROM soporte_correos ORDER BY id').all();
+const lista = () => db.prepare('SELECT ticketId, estado, intentos, error FROM soporte_correos ORDER BY id').all();
 const historial = () => db.prepare("SELECT nombre, detalle FROM historial WHERE accion = 'SOPORTE_CORREO' ORDER BY rowid").all();
 
 // El SES de mentira: el cliente de verdad, con la salida cambiada. `contesta(n)` devuelve { status, tipo } o lanza.
@@ -73,7 +73,7 @@ test('una solicitud nueva: un correo a Sistemas, con el número, la falla, la pr
   assert.deepEqual([m.metodo, m.ruta, m.host, m.FromEmailAddress, m.Destination], ['POST', '/v2/email/outbound-emails', 'email.us-east-1.amazonaws.com', DE, { ToAddresses: [SIS] }]);
   assert.equal(asunto(m), `Soporte n.º ${id}: Monitor (Urgente)`);
   assert.equal(texto(m), ['Hay una solicitud de soporte nueva.', '', 'Número: ' + id, 'Falla: Monitor', 'Prioridad: Urgente', '', 'Ábrela en SinCo, en «Sugerencias / Tickets» › «Soporte»:', 'https://sinco.inconexion.com.co/', '', 'Es un aviso automático: no respondas este correo.'].join('\n'));
-  assert.deepEqual(lista(), [{ ticketId: id, destino: 'SISTEMAS', estado: 'ENVIADO', intentos: 1, error: null }]);
+  assert.deepEqual(lista(), [{ ticketId: id, estado: 'ENVIADO', intentos: 1, error: null }]);
   await vuelta(s); await vuelta(s); assert.equal(s.salio.length, 1, 'no sale otra vez');
 });
 
@@ -82,46 +82,31 @@ test('ningún correo lleva la descripción, los comentarios, el motivo, la foto,
   const id = await pide('ana');
   await request(app).post(R + '/' + id + '/comentarios').set(H('sis')).send({ texto: 'Comentario privado 3151112233' });
   await cambia('sis', id, { estado: 'ESPERANDO', responsable: 'YO', prioridad: 'BAJA', motivo: 'Motivo privado 52111222' }); await cambia('sis', id, { estado: 'RESUELTO' });
-  await vuelta(s); assert.equal(s.salio.length, 3);
+  await vuelta(s); assert.equal(s.salio.length, 1);
   for (const m of s.salio) {
-    for (const x of ['Pedro', 'Privado', 'privado', 'paciente', 'Ana', 'Simón', 'Inventad', '1098765432', '3109876543', '3151112233', '52111222', '1000000001', '3000000001', 'foto', 'MOBILIZE', 'Attachments']) assert.ok(!m.crudo.replace(ANA, '').includes(x), x);
+    for (const x of ['Pedro', 'Privado', 'privado', 'paciente', 'Ana', 'Simón', 'Inventad', '1098765432', '3109876543', '3151112233', '52111222', '1000000001', '3000000001', 'foto', 'MOBILIZE', 'Attachments']) assert.ok(!m.crudo.includes(x), x);
     assert.ok(!/\d{6,}/.test(asunto(m) + texto(m)), 'ningún número largo');
   }
-  for (const p of L.SOPORTE_PROBLEMAS) for (const e of L.SOPORTE_ESTADOS) for (const d of ['SISTEMAS', 'PERSONA']) assert.ok(!/undefined|null|[A-Z]_[A-Z]/.test(JSON.stringify(C.armar({ ticketId: 7, destino: d, problema: p.valor, prioridad: 'ALTA', despues: e.valor }))));
+  for (const p of L.SOPORTE_PROBLEMAS) for (const x of L.SOPORTE_PRIORIDADES) assert.ok(!/undefined|null|[A-Z]_[A-Z]/.test(JSON.stringify(C.armar({ ticketId: 7, problema: p.valor, prioridad: x.valor }))));
 });
 
-test('a quien la pidió: cuando otra persona cambia el estado o la resuelve; no por comentarios, prioridad, falla o responsable', async () => {
-  const s = ses(); await confirma(); const id = await pide('ana'); await vuelta(s); s.salio.length = 0;
+test('solo a Sistemas y solo al crearla: ningún cambio, comentario ni reapertura manda un correo, y el de la ficha de Talento humano no se usa', async () => {
+  const s = ses(); await confirma(); const id = await pide('ana'); // la persona está confirmada y su ficha tiene correo
   await request(app).post(R + '/' + id + '/comentarios').set(H('sis')).send({ texto: 'hola' });
-  await cambia('sis', id, { prioridad: 'BAJA', motivo: 'x' }); await cambia('sis', id, { problema: 'INTERNET' }); await cambia('sis', id, { responsable: ids.sis });
-  await vuelta(s); assert.equal(s.salio.length, 0);
-  await cambia('sis', id, { estado: 'ESPERANDO' }); await vuelta(s);
-  assert.deepEqual(s.salio[0].Destination, { ToAddresses: [ANA] }); assert.equal(asunto(s.salio[0]), `Tu solicitud de soporte n.º ${id}: Esperando a la persona`);
-  assert.match(texto(s.salio[0]), /Falla: Internet\nPrioridad: Baja\nEstado: Esperando a la persona\n\nSistemas espera una respuesta tuya\./);
-  await request(app).post(R + '/' + id + '/comentarios').set(H('ana')).send({ texto: 'ya' }); // ella misma lo pasa a «En proceso»
-  await vuelta(s); assert.equal(s.salio.length, 1, 'lo que hace ella no le llega');
+  await cambia('sis', id, { prioridad: 'BAJA', motivo: 'x' }); await cambia('sis', id, { problema: 'INTERNET' }); await cambia('sis', id, { responsable: 'YO' });
+  for (const estado of ['ESPERANDO', 'EN_PROCESO', 'RESUELTO']) await cambia('sis', id, { estado });
+  const r = await request(app).post(R + '/' + id + '/reabrir').set(H('ana')).send({ texto: 'no quedó' }); assert.ok(r.status < 300, JSON.stringify(r.body));
   await cambia('sis', id, { estado: 'RESUELTO' }); await vuelta(s);
-  assert.equal(s.salio.length, 2); assert.match(texto(s.salio[1]), /Estado: Resuelto\n\nSi no quedó bien, la puedes reabrir/);
-});
-
-test('sin correo registrado no se anota ni sale: sin enlace confirmado, aunque el nombre sea igual; sin correo, mal escrito, o retirada', async () => {
-  const s = ses(), prueba = async (que) => { const id = await pide('ana'); await cambia('sis', id, { estado: 'RESUELTO' }); assert.equal(lista().filter((x) => x.destino === 'PERSONA').length, 0, que); };
-  await prueba('sin enlace');
-  await confirma();
-  for (const [que, e] of [['sin correo', { ...EMP, correo: '' }], ['sin el campo', { ...EMP, correo: undefined }], ['mal escrito', { ...EMP, correo: 'ana arroba ejemplo' }], ['dos', { ...EMP, correo: ANA + ';x@ejemplo.test' }], ['retirada', { ...EMP, estado: 'Retirado' }], ['otra ficha', { ...EMP, id: 'e9' }]]) { empleados([e]); await prueba(que); }
-  empleados([EMP]); agentes([{ ...AG[0], ghId: undefined }]); await prueba('sin ficha en Talento humano');
-  agentes(AG); db.prepare("UPDATE users SET nombre = 'Otra Persona Distinta' WHERE id = ?").run(ids.ana); await prueba('la cuenta pasó a otra persona'); db.prepare("UPDATE users SET nombre = 'Ana Inventada Prueba' WHERE id = ?").run(ids.ana);
-  assert.equal(C.correoDe(db, 'u' + ids.ana), ANA); assert.equal(C.correoDe(db, 'm:admin'), null);
-  // Lo perdió después de anotado y antes de salir.
-  const id = await pide('ana'); await cambia('sis', id, { estado: 'RESUELTO' }); empleados([{ ...EMP, correo: '' }]); await vuelta(s);
-  assert.equal(lista().find((x) => x.destino === 'PERSONA' && x.ticketId === id).error, 'sin_correo'); assert.ok(s.salio.every((m) => m.Destination.ToAddresses[0] === SIS));
+  assert.equal(lista().length, 1); assert.deepEqual(s.salio.map((m) => m.Destination), [{ ToAddresses: [SIS] }]);
+  const src = fs.readFileSync(path.join(__dirname, '..', 'soporte-correo.js'), 'utf8'); assert.ok(!/gh_estado|inv-vinculo|inv-enlace|inv_estado|creoClave/.test(src), 'no lee la ficha ni quién la pidió');
+  assert.equal((await request(app).get(R + '/avisos').set(H('ana'))).body.mios.n > 0, true, 'la persona lo ve en SinCo');
 });
 
 test('si el correo falla, la solicitud queda guardada y el error, anotado, sin la dirección', async () => {
   const s = ses(() => ({ status: 403, tipo: 'AccessDeniedException' })), id = await pide('luz'), dicho = [], err = console.error;
   console.error = (...a) => dicho.push(a.join(' '));
   try { assert.equal((await vuelta(s)).fallidos, 1); } finally { console.error = err; }
-  assert.deepEqual(lista(), [{ ticketId: id, destino: 'SISTEMAS', estado: 'ERROR', intentos: 1, error: 'AccessDeniedException 403' }]);
+  assert.deepEqual(lista(), [{ ticketId: id, estado: 'ERROR', intentos: 1, error: 'AccessDeniedException 403' }]);
   assert.deepEqual(historial(), [{ nombre: 'Ticket #' + id, detalle: 'el aviso por correo a Sistemas no salió (AccessDeniedException 403). La solicitud está guardada' }]);
   assert.ok(!(dicho.join() + JSON.stringify(historial()) + JSON.stringify(db.prepare('SELECT * FROM soporte_correos').all())).includes('@'), 'ninguna dirección');
   assert.equal((await request(app).get(R + '/' + id).set(H('luz'))).status, 200);
@@ -147,7 +132,7 @@ test('no sale dos veces: lo que quizá salió no se repite, ni tras un reinicio,
   db.exec('DELETE FROM soporte_correos'); await pide('luz'); let marcado; const d = ses(() => { marcado = lista()[0].estado; });
   const r = await Promise.all([vuelta(d), vuelta(d)]); assert.equal(d.salio.length, 1); assert.ok(r.includes(null)); assert.equal(marcado, 'ENVIANDO');
   // El mismo movimiento no se anota dos veces; un pedido repetido (reintento del navegador) no crea otro aviso.
-  const ev = db.prepare('SELECT id, ticketId FROM tickets_soporte_eventos ORDER BY id DESC').get(); C.encolar(db, { ...ev, tipo: 'CREADO', autorClave: 'u1' }, new Date().toISOString()); assert.equal(lista().length, 1);
+  const ev = db.prepare('SELECT id, ticketId FROM tickets_soporte_eventos ORDER BY id DESC').get(); C.encolar(db, { ...ev, tipo: 'CREADO' }, new Date().toISOString()); assert.equal(lista().length, 1);
   const x = { problema: 'MONITOR', puede: 'SI', varios: false, descripcion: 'el mismo' }; await request(app).post(R).set(H('luz')).send(x); await request(app).post(R).set(H('luz')).send(x); assert.equal(lista().length, 2);
 });
 
@@ -174,7 +159,7 @@ test('al apagarlo deja de enviar, y lo que esperaba no sale cuando se vuelva a e
 test('un máximo por día; se avisa una sola vez en el Historial', async () => {
   const err = console.error; console.error = () => {};
   try {
-    const s = ses(), id = await pide('luz'), pon = db.prepare("INSERT INTO soporte_correos (ticketId, eventoId, destino, estado, proximo, createdAt, ultimoAt) VALUES (?,?,'SISTEMAS','ENVIADO','x','x',?)");
+    const s = ses(), id = await pide('luz'), pon = db.prepare("INSERT INTO soporte_correos (ticketId, eventoId, estado, proximo, createdAt, ultimoAt) VALUES (?,?,'ENVIADO','x','x',?)");
     for (let i = 0; i < C.TOPE_DIA; i++) pon.run(id, 1e6 + i, new Date().toISOString());
     await pide('luz'); await vuelta(s); assert.equal(s.salio.length, 0); assert.equal(historial().length, 1);
     db.prepare("UPDATE soporte_correos SET ultimoAt = ?").run(new Date(Date.now() - 25 * 3600000).toISOString()); await pide('luz'); await vuelta(s); assert.equal(s.salio.length, 1, 'al día siguiente sí');
