@@ -13,6 +13,10 @@
 > hasta 5 MB, en `actas/soporte/` (`server/tickets-soporte-foto.js`), con el mismo parámetro y el mismo permiso. Solo las ven quien lo pidió,
 > para quien es, Sistemas y el administrador. Al borrar el pedido la foto deja de entregarse; el objeto queda en S3.
 
+> **Desde el 31/12/2026 (v1.454.0)** el PDF de un acta **firmada dentro de SinCo** va al mismo bucket, en `actas/inventario/`, como los
+> que sube Sistemas a mano: mismo parámetro y mismo permiso, nada que crear en AWS. En la base queda la huella (SHA-256) de ese PDF: si el
+> archivo no coincide, no se entrega. Lo dibujado con el dedo queda solo dentro del PDF: no se guarda aparte ni en el navegador.
+
 Las actas de entrega y devolución del **Inventario de sistemas** se imprimen desde la plataforma
 («Imprimir / PDF»). La versión **firmada** (escaneada en PDF, hasta 5 MB) se sube en
 Inventario de sistemas → Agentes → (agente) → Actas, y la plataforma la guarda en un bucket S3
