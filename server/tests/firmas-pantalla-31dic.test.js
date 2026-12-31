@@ -167,6 +167,9 @@ test('Sistemas: con la casilla, se pide la firma antes del PDF, que sale con el 
 test('Sistemas: si no se pudo pedir, el acta queda guardada, se dice por qué y se puede pedir ahí mismo', async () => {
   const p = sistemas(); p.run("openActaFill('ac1')"); await espera(); p.casilla().checked = true; p.S.falla = 'Sin <b>conexión</b>'; assert.equal(await p.run("INV_COD.numeradas([DB.actas.find((x) => x.id === 'ac1')])"), true); await p.corre(0);
   assert.match(p.ventana(), /El acta quedó guardada, pero no se pidió la firma\. Sin &lt;b&gt;conexión/); assert.match(p.pie(), /data-act="firmaPedir"/); p.S.falla = ''; await p.run("ACT.firmaPedir('ac1')"); assert.match(p.ventana(), /<svg/);
+  // Ya tenía la firma pedida, el acta cambió y no se pudo pedir otra vez: el código viejo ya no sirve y no se muestra.
+  const q = sistemas({ ac1: PEDIDO() }); q.run('vActas()'); await espera(); q.run("openActaFill('ac1')"); await espera(); assert.equal(q.casilla().checked, true, 'sale marcada: al cambiarla hay que pedirla otra vez'); q.S.falla = 'Sin conexión'; await q.run("INV_COD.numeradas([DB.actas.find((x) => x.id === 'ac1')])"); await q.corre(0);
+  assert.match(q.ventana(), /no se pidió la firma/); assert.ok(!/<svg/.test(q.ventana())); assert.match(q.pie(), /data-act="firmaPedir"/); assert.ok(!/firmaAnular/.test(q.pie()));
 });
 test('Sistemas: la ventana cambia sola cuando la persona firma o no está de acuerdo, y deja de preguntar', async () => {
   const p = sistemas({ ac1: PEDIDO() }); p.run('vActas()'); await espera(); p.run("ACT.firmaVer('ac1')"); p.hace.length = 0; await p.corre(5000); assert.deepEqual(p.hace, ['lee']); assert.match(p.ventana(), /Esperando la firma/);

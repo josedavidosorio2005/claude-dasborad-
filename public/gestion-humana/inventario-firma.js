@@ -70,10 +70,10 @@
   function ver(id, error) {
     const a = deId(id); if (!a) return;
     viendo = id; modal('Firma del acta ' + a.numero, '<div id="fiV"></div>', '', true); pintarVer(error);
-    if (abierto(a)) seguir(id);
+    if (!error && abierto(a)) seguir(id);
   }
   function pintarVer(error) {
-    const a = deId(viendo), p = datos[viendo], si = abierto(a), cerrarla = `<button class="btn ghost" ${A('closeModal')}>Cerrar</button>`;
+    const a = deId(viendo), p = datos[viendo], si = !error && abierto(a), cerrarla = `<button class="btn ghost" ${A('closeModal')}>Cerrar</button>`;
     const persona = `<p style="margin:0 0 12px"><b>${esc(a.nombre)}</b><br><span style="color:var(--muted)">Acta de ${esc(ACTA_T[a.tipo].t.toLowerCase())} · ${a.items.length} elemento(s)</span></p>`;
     const estado = (clase, t) => `<div class="note ${clase}" role="status" style="margin:0">${t}</div>`, firmada = a.firmada || (p && p.estado === 'firmada');
     const dice = firmada ? estado('', `✅ <b>Firmada</b>${a.firmada ? ' el ' + esc(fmtDT(a.firmada.fecha)) : ''}. Quedó en «Actas firmadas».`)
