@@ -189,6 +189,22 @@ test('el aviso dice que la sesión sigue abierta solo si hay una', () => {
   assert.equal(texto(null), 'Hay una versión nueva de la plataforma (v1.453.1). Recarga la página para verla.');
 });
 
+test('«Cargar datos» lleva al botón del aviso: antes mandaba a recargar con F5, que cierra la sesión', async () => {
+  const s = lee('js/cargas.js'), i = s.indexOf('async function _cargasAvisarSiVersionVieja('), nodo = { style: {} }, avisos = [];
+  const abre = async (buildId) => {
+    const ctx = { window: { __BUILD_ID__: 'uno' }, document: { getElementById: () => nodo }, fetch: async () => ({ json: async () => ({ buildId, version: '1.453.1' }) }), versionNuevaAviso: (v) => avisos.push(v) };
+    vm.createContext(ctx);
+    vm.runInContext(s.slice(i, s.indexOf('\n}', i) + 2), ctx);
+    await ctx._cargasAvisarSiVersionVieja();
+  };
+  await abre('uno');
+  assert.deepEqual([avisos, nodo.style.display], [[], 'none']);
+  await abre('dos');
+  assert.deepEqual([avisos, nodo.style.display], [['1.453.1'], '']);
+  assert.match(nodo.textContent, /pulsa «Recargar ahora», en el aviso de abajo: tu sesión sigue abierta\./);
+  assert.doesNotMatch(nodo.textContent, /F5/);
+});
+
 // ── Entrar y salir ──
 function entrada(extra) {
   const s = lee('js/session.js'), i = s.indexOf('async function _sesionRetomar('), hizo = [], nodo = { style: {}, textContent: '' };

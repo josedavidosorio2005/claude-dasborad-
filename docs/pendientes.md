@@ -123,7 +123,7 @@ Pueden estar superadas por lo que se hizo después. **Recomendación:** pasarle 
 | 9 | **Hospital La María, diciembre:** faltan del 1 al 6, el 8 y el 9 | «Ejecutar ahora» por tandas: son consultas a Wolkvox y cada una necesita OK escrito |
 | 12 | **Molano:** está apagado. El 18/12, el día de la prueba, no hubo llamadas | Elegir un día con llamadas y dar el OK a 2 consultas |
 | 38 | **ORLANT, Calidad:** 30 monitoreos de personas sin usuario de asesor | Si siguen en la campaña, crear el usuario y enlazarlos. Si no, dejarlo |
-| 72 | **Recargar con F5 pide la contraseña.** «Recargar ahora» ya conserva la sesión (v1.453.1, 31/12); F5 no, a propósito | Dejarlo así. Hay computadores compartidos y quien usa F5 para salir: con F5 cubierto, la siguiente persona encontraría la sesión abierta |
+| 72 | **Recargar con F5 pide la contraseña.** «Recargar ahora» ya conserva la sesión (v1.453.1, 31/12); F5 no, a propósito | Dejarlo así. En un computador compartido, quien recargue para salir dejaría su sesión abierta. Además habría que tener un pase listo todo el tiempo, porque el navegador no distingue bien entre recargar y cerrar la pestaña |
 | 73 | **Soporte a Sistemas, avisos por correo:** hoy SinCo no puede enviar correos | El plan, el costo y lo que haría el usuario están en [`plan-correo-soporte.md`](plan-correo-soporte.md) |
 
 ### Con fecha

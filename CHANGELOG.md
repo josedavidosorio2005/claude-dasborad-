@@ -12,6 +12,7 @@ sepan que hay nuevo, que se corrigio y que falta.
 - **«Recargar ahora» ya no cierra la sesión.** Cuando sale el aviso de una versión nueva, ese botón recarga la página y sigues adentro, sin escribir la contraseña. La sesión se vence a la misma hora de antes: no se alarga.
 - **En un computador compartido, nadie hereda la sesión de otro.** Al cerrar sesión, al cerrar la pestaña o cuando se vence el tiempo se sigue pidiendo la contraseña. Con F5, también.
 - **Sin internet, el botón no recarga y lo dice.** Antes salía la pantalla de error del navegador y se perdía la página.
+- **«Cargar datos» lleva al mismo botón.** Si la página quedó abierta desde antes de un cambio, ese aviso mandaba a recargar con F5, que cierra la sesión.
 - **La primera vez todavía la pide:** las pestañas abiertas desde antes tienen el botón de antes.
 
 

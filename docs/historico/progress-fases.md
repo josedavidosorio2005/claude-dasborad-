@@ -29715,9 +29715,10 @@ Pedido del usuario: que ese botón conserve la misma sesión y su misma hora de 
 - **Cerrar sesión gana siempre:** borra el pase que hubiera, cierra la sesión en el servidor y recarga como el 30/12. Si se pulsa mientras llega el pase, no se guarda ni se usa.
 - **Sin conexión** (o con la plataforma reiniciándose) no recarga y lo dice. Si algo se estaba guardando, espera a que termine.
 - **«Ver como»:** vuelve antes a la cuenta del administrador. La vista de otra persona no se lleva a la página nueva.
-- **F5 sigue pidiendo la contraseña, a propósito.** El navegador no deja distinguir bien entre recargar y cerrar la pestaña, y hoy hay quien lo usa para salir. Cubrirlo necesita OK del usuario (punto 72 de pendientes).
+- **«Cargar datos»:** si la página quedó abierta desde antes de un cambio, su aviso mandaba a recargar con F5, que cierra la sesión. Ahora lleva al botón «Recargar ahora».
+- **F5 sigue pidiendo la contraseña, a propósito.** El navegador no deja distinguir bien entre recargar y cerrar la pestaña: habría que tener un pase listo todo el tiempo, y quedaría vivo unos segundos cada vez que alguien la cierra. Además, quien recargue para salir dejaría su sesión abierta en un equipo compartido. Cubrirlo necesita OK del usuario (punto 72 de pendientes).
 - **La primera vez todavía la pide:** las pestañas abiertas desde antes de publicarlo tienen el botón de antes.
 - **No cambia:** las 8 horas, el «Último ingreso», el Historial (no es un ingreso), la CSP ni lo del 30/12. Sin tablas nuevas ni migración.
-- **Pruebas:** `sesion-recargar-31dic.test.js` (13, el servidor) y `sesion-recargar-pantalla-31dic.test.js` (19, la página). Con 25 daños puestos a propósito, los 25 se notaron.
-- **En un navegador de verdad, con personas inventadas:** 37 comprobaciones en cada tamaño (375, 768 y 1440), y 10 más al volver a abrir la pestaña cerrada y al duplicarla con el pase todavía vivo: pide la contraseña.
+- **Pruebas:** `sesion-recargar-31dic.test.js` (13, el servidor) y `sesion-recargar-pantalla-31dic.test.js` (20, la página). Con 25 daños puestos a propósito, los 25 se notaron.
+- **En un navegador de verdad, con personas inventadas:** 40 comprobaciones en cada tamaño (375, 768 y 1440), y 10 más al volver a abrir la pestaña cerrada y al duplicarla con el pase todavía vivo: pide la contraseña.
 - **Se revierte** con un PR que deshaga el merge.

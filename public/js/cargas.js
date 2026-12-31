@@ -69,9 +69,10 @@ async function _cargasAvisarSiVersionVieja(){
     var res = await fetch((typeof API_BASE!=='undefined'?API_BASE:'/api')+'/health');
     var data = await res.json();
     if(data && data.buildId && typeof window.__BUILD_ID__ === 'string' && data.buildId !== window.__BUILD_ID__){
+      if(typeof versionNuevaAviso === 'function') versionNuevaAviso(data.version); // 31/12/2026: su botón no cierra la sesión; F5 sí
       aviso.textContent = '⚠ Esta página quedó abierta desde ANTES del último cambio en la plataforma. ' +
-        'Antes de cargar un archivo, guarda lo que tengas sin guardar y RECARGA la página (F5) -- ' +
-        'de lo contrario la carga puede fallar con "hoja no reconocida" aunque el archivo este bien.';
+        'Antes de cargar un archivo, guarda lo que tengas sin guardar y pulsa «Recargar ahora», en el aviso de abajo: tu sesión sigue abierta. ' +
+        'Si no, la carga puede fallar con "hoja no reconocida" aunque el archivo esté bien.';
       aviso.style.display = '';
     }
   }catch(e){ /* si /health falla por otra razon, no se avisa nada -- nunca bloquea la carga */ }
