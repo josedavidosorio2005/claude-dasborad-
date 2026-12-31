@@ -58,7 +58,7 @@ const enColombia = () => new Date(Date.now() - 5 * 3600000).toISOString().slice(
 const dice = (buf) => [...buf.toString('latin1').matchAll(/\(((?:\\.|[^\\)])*)\) Tj/g)].map((m) => m[1].replace(/\\([()\\])/g, '$1'));
 
 test('firmar: el servidor arma el PDF con la firma, el nombre, la fecha y la hora de Colombia, y el acta queda firmada como al subirla a mano', async () => {
-  const id = await pide('ac1'), antes = enColombia(), r = await firma('ana', id); assert.equal(r.status, 200, r.body.error); const despues = enColombia();
+  const id = await pide('ac1'); db.exec("UPDATE firmas_pedidos SET pedidoAt = '2026-12-30T15:04:00.000Z'"); const antes = enColombia(), r = await firma('ana', id); assert.equal(r.status, 200, r.body.error); const despues = enColombia();
   assert.deepEqual([r.body.firmas, r.body.firmadas.map((f) => [f.id, f.titulo])], [[], [[id, 'Acta de entrega ACT-2026-0001']]]);
   const a = una('ac1'), [clave, buf] = [...s3][0]; assert.equal(s3.size, 1); assert.match(clave, /^actas\/inventario\/firma-[0-9a-f]{24}-\d+\.pdf$/, 'privado, y la clave no dice de quién es');
   assert.ok(a.firmada.fecha >= antes && a.firmada.fecha <= despues, 'la hora es la de Colombia'); assert.deepEqual({ ...a.firmada, fileId: '', size: 0, fecha: '' }, { fileId: '', fileName: 'ACT-2026-0001_Entrega_PEREZ_PRUEBA_ANA_firmada.pdf', size: 0, fecha: '', sinco: true, nota: 'Firmada en SinCo' });
@@ -66,7 +66,7 @@ test('firmar: el servidor arma el PDF con la firma, el nombre, la fecha y la hor
   assert.deepEqual(seccion('firmas').map((f) => [f.agenteId, f.itemKey, f.fileId, f.actaId, f.fecha]), [['a1', 'm1:equipo', a.firmada.fileId, 'ac1', a.firmada.fecha]]);
   assert.deepEqual([seccion('log')[0]].map((l) => [l.usuario, l.accion, l.codigo, l.detalle]), [['Ana Pérez Prueba (@ff_ana)', 'Acta firmada en SinCo', '1000000001', 'ACT-2026-0001 · 1 elemento(s)']]); assert.deepEqual(historial(), ['Firmó en SinCo: Acta de entrega ACT-2026-0001']);
   const T = dice(buf), [f, h] = a.firmada.fecha.split('T'), cuando = f.split('-').reverse().join('/') + ' ' + h; assert.equal(buf.subarray(0, 5).toString(), '%PDF-');
-  for (const t of ['ACT-2026-0001', 'Firmada en SinCo', 'Nombre: PEREZ PRUEBA ANA', 'C.C.: 1000000001', `Fecha: ${cuando} (hora de Colombia)`, 'Firmada en SinCo con el usuario ff_ana', 'SER1']) assert.ok(T.includes(t), t);
+  for (const t of ['ACT-2026-0001', 'Firmada en SinCo', 'Nombre: PEREZ PRUEBA ANA', 'C.C.: 1000000001', `Fecha: ${cuando} (hora de Colombia)`, 'Fecha: 30/12/2026 10:04 (hora de Colombia)', 'Firmada en SinCo con el usuario ff_ana', 'SER1']) assert.ok(T.includes(t), t);
   assert.ok(T.some((t) => t.startsWith('Pid') && t.endsWith(' (@ff_sis)')), 'y quién la pidió'); assert.ok(!T.some((t) => /____/.test(t)), 'sin espacios por llenar');
   // Lo que se dibujó solo está en el PDF: no queda en la base, ni para usarlo en otra acta.
   const base = JSON.stringify([db.prepare('SELECT * FROM firmas_pedidos').all(), db.prepare('SELECT * FROM inv_estado').all(), db.prepare('SELECT * FROM historial').all()]); assert.ok(!/120\.5|175\.5|trazos/.test(base));
@@ -76,17 +76,17 @@ test('firmar: el servidor arma el PDF con la firma, el nombre, la fecha y la hor
 
 test('la firma dibujada queda sobre la línea de la persona, entera y sin deformarse', async () => {
   const ACTA = require('../../public/gestion-humana/inventario-acta.js'), { jsPDF } = require('../../public/js/vendor/jspdf-4.2.1.umd.min.js');
-  for (const [w, h] of [[300, 120], [900, 60], [40, 200], [1100, 500]]) {
+  for (const [w, h] of [[300, 120], [900, 60], [40, 200], [1100, 500], [200, 60]]) {
     const L = [], C = [], rayas = []; const F = function (o) { const d = new jsPDF(o), { lines, line, circle } = d; d.lines = (p, x, y, ...z) => { if (p[0][1]) L.push([p, x, y]); return lines.call(d, p, x, y, ...z); }; d.line = (...p) => { if (p[1] === p[3] && p[2] - p[0] < 90 && p[2] - p[0] > 60) rayas.push(p); return line.apply(d, p); }; d.circle = (...p) => { C.push(p); return circle.apply(d, p); }; return d; };
     ACTA.dibujar(F, acta('x', 1, 'a1'), { firma: { trazos: [[0, 0, w, h], [w, 0, 0, h], [w / 2, h / 2]], usuario: 'ana', cuando: '2026-12-31T08:05', pidio: 'Sistemas', pidioCuando: '2026-12-31T08:00' } });
     const [x0, y0, x1] = rayas.at(-1), X = L.flatMap(([p, x]) => [x, x + p[0][0]]), Y = L.flatMap(([p, , y]) => [y, y + p[0][1]]), an = Math.max(...X) - Math.min(...X), al = Math.max(...Y) - Math.min(...Y);
     assert.deepEqual([L.length, C.length], [2, 1], 'las dos rayas y el punto'); assert.ok(Math.min(...X) >= x0 && Math.max(...X) <= x1 && Math.max(...Y) <= y0 && Math.min(...Y) >= y0 - 18, `${w}×${h}: dentro de su espacio`);
-    assert.ok(Math.abs(an / al - w / h) < 0.01, 'misma proporción'); assert.ok(Math.abs((Math.min(...X) + Math.max(...X)) / 2 - (x0 + x1) / 2) < 0.01, 'centrada');
+    assert.ok(Math.abs(an / al - w / h) < 0.01, 'misma proporción'); assert.ok(Math.abs(an - w * Math.min(64 / w, 16 / h, 0.16)) < 0.01, `${w}×${h}: del tamaño con que se vio, y más pequeña solo si no cabe`); assert.ok(Math.abs((Math.min(...X) + Math.max(...X)) / 2 - (x0 + x1) / 2) < 0.01, 'centrada');
   }
 });
 
 test('en blanco, con un punto, con una raya corta, sin decir que la leyó o con datos raros no se firma nada', async () => {
-  const id = await pide('ac1'), raro = [[], [[5, 5]], [[0, 0, 25, 3]], [[1, 2, 3]], [['a', 'b']], 'x', null, [[0, 0, 1e9, 5]], Array.from({ length: 151 }, () => [0, 0, 90, 90]), [Array.from({ length: 12002 }, (_, i) => i % 300)]];
+  const id = await pide('ac1'), raro = [[], [[5, 5]], [[0, 0, 25, 3]], [[0, 0, 40, 0]], [[1, 2, 3]], [['a', 'b']], 'x', null, [[0, 0, 1e9, 5]], Array.from({ length: 151 }, () => [0, 0, 90, 90]), [Array.from({ length: 12002 }, (_, i) => i % 300)]];
   for (const t of raro) { const r = await firma('ana', id, { trazos: t }); assert.equal(r.status, 400, JSON.stringify(t).slice(0, 40)); assert.ok(r.body.error.length > 10); }
   for (const mas of [{ leido: false }, { leido: undefined }, { intento: 'corto' }, { intento: undefined }, { nombre: 'Otra' }]) assert.equal((await firma('ana', id, mas)).status, 400, JSON.stringify(mas));
   assert.match((await firma('ana', id, { leido: false })).body.error, /Marca la casilla/); assert.match((await firma('ana', id, { trazos: [] })).body.error, /Falta tu firma/); assert.match((await firma('ana', id, { trazos: [[5, 5]] })).body.error, /solo un punto/);
@@ -157,9 +157,10 @@ test('la devolución dice «devolví», y un acta de cambio separa lo que devuel
 
 test('una firmada en SinCo no se edita: ni lo que dice ni su archivo. Quitarle la firma o eliminarla sigue igual', async () => {
   await firma('ana', await pide('ac1')).expect(200);
-  const guarda = (f) => { const v = db.prepare("SELECT valor, version FROM inv_estado WHERE seccion = 'actas'").get(); return request(app).put('/api/inv/estado').set(H(tk.sis)).send({ cambios: { actas: { version: v.version, valor: JSON.stringify(JSON.parse(v.valor).flatMap((a) => (a.id === 'ac1' ? f(a) : [a]))) } } }); };
+  const guarda = (f, mas) => { const v = db.prepare("SELECT valor, version FROM inv_estado WHERE seccion = 'actas'").get(); return request(app).put('/api/inv/estado').set(H(tk.sis)).send({ ...mas, cambios: { actas: { version: v.version, valor: JSON.stringify(JSON.parse(v.valor).flatMap((a) => (a.id === 'ac1' ? f(a) : [a]))) } } }); };
   for (const f of [(a) => [{ ...a, obs: 'cambiada' }], (a) => [{ ...a, fecha: '2026-01-01' }], (a) => [{ ...a, items: [] }], (a) => [{ ...a, agenteId: 'a2' }], (a) => [{ ...a, firmada: { ...a.firmada, fileId: 'otro' } }], (a) => [{ ...a, firmada: { ...a.firmada, sinco: undefined } }]]) { const r = await guarda(f); assert.equal(r.status, 422); assert.match(r.body.error, /ACT-2026-0001 ya está firmada en SinCo/); }
   assert.equal(una('ac1').obs, 'Puesto 12'); await guarda((a) => [{ ...a, tecnico: '' }]).expect(200);
+  await guarda((a) => [{ ...a, obs: 'como en la copia' }], { copia: true }).expect(200); assert.equal(una('ac1').obs, 'como en la copia', '«Restaurar copia» vuelve a lo que había');
   await guarda((a) => [{ ...a, firmada: null }]).expect(200); assert.equal((await request(app).get('/api/inv/firmas').set(H(tk.sis))).body.firmas.ac1.estado, 'firmada'); assert.match(await pide('ac1'), /^[A-Za-z0-9_-]{22}$/, 'sin la firma, se le puede pedir otra vez');
   await firma('ana', (await mias('ana')).firmas[0].id).expect(200); await guarda(() => []).expect(200);
 });

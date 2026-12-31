@@ -106,7 +106,7 @@ test('«No estoy de acuerdo» pide el motivo, no firma nada, se dice una vez y l
   assert.equal(abiertos(), 1);
   const [a, b] = await Promise.all([no('ana', id, 'El portátil no trae cargador'), no('ana', id, 'El portátil no trae cargador')]); assert.deepEqual([a.status, b.status].sort(), [200, 409], 'doble clic'); assert.deepEqual(await mias('ana'), []);
   const e = (await estados('sis')).ac1; assert.deepEqual([e.estado, e.motivo], ['desacuerdo', 'El portátil no trae cargador']); assert.equal(JSON.parse(db.prepare("SELECT valor FROM inv_estado WHERE seccion = 'actas'").get().valor)[0].firmada, null);
-  assert.equal((await pide('sis', 'ac1')).status, 201, 'se puede pedir otra vez'); assert.equal((await anula('sis', 'ac1')).status, 400); assert.equal((await anula('sis', 'ac1', 'La entregó otra persona')).status, 200); assert.equal((await anula('sis', 'ac1', 'otra vez')).status, 404);
+  assert.equal((await pide('sis', 'ac1')).status, 201, 'se puede pedir otra vez'); const sin = await anula('sis', 'ac1'); assert.equal(sin.status, 400); assert.match(sin.body.error, /por qué se anula/); assert.equal((await anula('sis', 'ac1', 'La entregó otra persona')).status, 200); assert.equal((await anula('sis', 'ac1', 'otra vez')).status, 404);
   assert.deepEqual(await mias('ana'), []); assert.equal((await abre('ana', id)).body.estado, 'desacuerdo');
   const h = db.prepare("SELECT detalle FROM historial WHERE accion = 'INVENTARIO_FIRMA' ORDER BY rowid").all().map((x) => x.detalle);
   assert.deepEqual(h, ['Se pidió la firma: Acta de entrega ACT-2026-0001', 'No está de acuerdo: Acta de entrega ACT-2026-0001', 'Se pidió la firma: Acta de entrega ACT-2026-0001', 'Se anuló el pedido de firma: Acta de entrega ACT-2026-0001']);
