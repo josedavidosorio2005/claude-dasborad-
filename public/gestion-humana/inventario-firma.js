@@ -62,4 +62,5 @@
   const qr = (a) => (abierto(a) ? qrMatriz(enlace(abierto(a))) : null);
   window.INV_FIRMA = { fila, qr };
   Object.assign(ACT, { firmaPedir: pedir, firmaAnular: anular, firmaAnularYa: anularYa });
+  if (location.hash === '#actas') vActas(); // abierto desde la campana: la lista se pintó antes de cargar este archivo
 })();

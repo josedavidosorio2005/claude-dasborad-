@@ -1582,9 +1582,9 @@ body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;accent
 .tk-activo{display:inline-flex;align-items:center;gap:6px}
 /* Fase 364 (B3): ventanas de módulo en pantalla completa (lista en motion-helpers.js). */
 #calidad-overlay,#gd-overlay,#stv-overlay,#gerencia-overlay,#inventario-overlay,
-#modal-malla,#modal-tickets,#cargas-overlay,#centro-overlay,#dashcfg-overlay,#supervisar-lider-overlay,#th-overlay,#is-overlay{padding:0 !important;align-items:stretch !important;justify-content:stretch !important;}
+#modal-malla,#modal-tickets,#modal-firmas,#cargas-overlay,#centro-overlay,#dashcfg-overlay,#supervisar-lider-overlay,#th-overlay,#is-overlay{padding:0 !important;align-items:stretch !important;justify-content:stretch !important;}
 #calidad-modal,#gd-modal,#stv-modal,#gerencia-modal,#inventario-modal,
-#modal-malla > .modal,#modal-tickets > .modal,#cargas-modal,#centro-modal,#dashcfg-modal,#supervisar-lider-modal,#th-overlay > .modal,#is-overlay > .modal{
+#modal-malla > .modal,#modal-tickets > .modal,#modal-firmas > .modal,#cargas-modal,#centro-modal,#dashcfg-modal,#supervisar-lider-modal,#th-overlay > .modal,#is-overlay > .modal{
   width:100% !important;max-width:none !important;height:100dvh !important;max-height:none !important;margin:0 !important;border-radius:0 !important;overflow-y:auto;box-sizing:border-box;}
 
 /* 6) Tarjetas: un filo de 1px del tono del borde suave, sumado a la

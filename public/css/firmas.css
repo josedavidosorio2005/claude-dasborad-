@@ -1,0 +1,69 @@
+/* firmas.css — 31/12/2026: «Mis actas por firmar» (public/js/firmas.js). Solo colores del sistema. */
+.modal-firmas .fir-caja{max-width:760px;margin:0 auto}
+.modal-firmas .fir-cab{position:sticky;top:0;z-index:1;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px;padding:12px 0 10px;border-bottom:1px solid var(--c-border-soft);background:var(--c-surface)}
+.modal.modal-firmas{padding:0 24px 32px}
+.modal-firmas .fir-cab h3{margin:0}
+.fir-cerrar{flex:none;width:44px;height:44px;border:0;border-radius:var(--r-md);background:transparent;color:var(--c-text-2);font-size:var(--fs-h2);line-height:1;cursor:pointer}
+.fir-cerrar:hover{background:var(--c-border-soft);color:var(--c-text)}
+.dash-btn.hidden{display:none}
+.login-firma{margin:0 0 16px;padding:10px 12px;border-radius:var(--r-md);background:var(--c-info-bg);color:var(--c-text);font-size:var(--fs-body);text-align:left}
+
+/* La lista */
+.fir-item{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;width:100%;min-height:56px;margin:0 0 8px;padding:10px 14px;border:1px solid var(--c-border);border-radius:var(--r-md);background:var(--c-surface);color:var(--c-text);font:inherit;font-size:var(--fs-body);text-align:left}
+button.fir-item{cursor:pointer}
+button.fir-item:hover{border-color:var(--c-primary-mid)}
+.fir-item-txt{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.fir-ver{flex:none;color:var(--c-text-link);font-weight:700;text-decoration:underline}
+.fir-item .btn-cancel{flex:none;min-height:44px}
+.fir-firmadas{list-style:none;margin:0;padding:0}
+.fir-vacio{margin:0;padding:18px 8px;color:var(--c-text-muted);text-align:center}
+.fir-meta{margin:0;color:var(--c-text-muted);font-size:var(--fs-small)}
+.fir-sub{margin:18px 0 8px;color:var(--c-primary);font-size:var(--fs-body);font-weight:700}
+
+/* El documento */
+.fir-volver{min-height:44px;margin-bottom:12px}
+.fir-titulo{margin:0 0 4px;color:var(--c-primary);font-size:var(--fs-h3)}
+.fir-titulo:focus{outline:none}
+.fir-estado{margin:12px 0 0;padding:10px 12px;border-radius:var(--r-md);background:var(--c-info-bg);color:var(--c-text);font-size:var(--fs-body);overflow-wrap:anywhere}
+.fir-estado-firmada{background:var(--c-success-bg);color:var(--c-success-text)}
+.fir-estado-desacuerdo,.fir-estado-anulada{background:var(--c-warning-bg);color:var(--c-warning-text)}
+.fir-copia{min-height:44px;margin-top:12px}
+.fir-datos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;margin:14px 0 0;padding:12px 14px;border:1px solid var(--c-border-soft);border-radius:var(--r-md);background:var(--c-surface-subtle)}
+.fir-datos dt{color:var(--c-text-muted);font-size:var(--fs-small)}
+.fir-datos dd{margin:0;color:var(--c-text);font-size:var(--fs-body);font-weight:600;overflow-wrap:anywhere}
+.fir-nota{margin:0 0 8px;color:var(--c-text);font-size:var(--fs-body)}
+.fir-filas{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.fir-filas li{display:grid;gap:2px;padding:10px 12px;border:1px solid var(--c-border-soft);border-radius:var(--r-md);color:var(--c-text);font-size:var(--fs-body);overflow-wrap:anywhere}
+.fir-filas li span{color:var(--c-text-2);font-size:var(--fs-small)}
+.fir-obs,.fir-texto{margin:0;color:var(--c-text);font-size:var(--fs-body);line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}
+.fir-texto{margin-top:18px}
+
+/* Firmar. El papel es blanco también en el tema oscuro: así se ve en el PDF. */
+.fir-form{margin-top:18px;padding-top:16px;border-top:1px solid var(--c-border)}
+.fir-leido{display:flex;align-items:center;gap:12px;min-height:44px;color:var(--c-text);font-size:var(--fs-body-lg);font-weight:600;cursor:pointer}
+.fir-leido input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--c-brand)}
+.fir-firma-lbl{margin:10px 0 6px;color:var(--c-text);font-size:var(--fs-body)}
+.fir-papel{position:relative;border:2px dashed var(--c-border-control);border-radius:var(--r-md);background:var(--c-on-brand);overflow:hidden}
+.fir-papel::after{content:'';position:absolute;left:8%;right:8%;bottom:22%;border-bottom:1px solid var(--c-brand-gray-light);pointer-events:none}
+.fir-lienzo{display:block;width:100%;height:clamp(170px,30vh,240px);cursor:crosshair;touch-action:none;-webkit-user-select:none;user-select:none}
+.modal-firmas .wv-error{margin:12px 0 0}
+.fir-botones{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.fir-botones .btn-primary,.fir-botones .btn-cancel{min-height:48px;padding:8px 20px;font-size:var(--fs-body)}
+.fir-botones .fir-no{margin-right:auto}
+.fir-ayuda{margin:12px 0 0;color:var(--c-text-muted);font-size:var(--fs-small)}
+.modal-firmas .ig textarea{width:100%;padding:11px 14px;border:1.5px solid var(--c-border-control);border-radius:var(--r-sm);background:var(--c-surface-subtle);color:var(--c-text);font:inherit;font-size:var(--fs-body);resize:vertical}
+
+@media (max-width:768px){
+  .modal.modal-firmas{padding:0 16px 28px}
+  .fir-datos{grid-template-columns:minmax(0,1fr);gap:8px}
+}
+@media (max-width:480px){
+  .fir-botones .btn-primary,.fir-botones .btn-cancel{flex:1 1 40%}
+  .fir-botones .fir-no{flex:1 1 100%;order:3;margin:0}
+}
+/* Celular acostado: que el espacio y los botones quepan juntos. */
+@media (max-height:480px){
+  .modal-firmas .fir-cab{position:static}
+  .fir-lienzo{height:54vh}
+  .fir-datos{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

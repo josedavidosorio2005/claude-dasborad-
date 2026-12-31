@@ -26,7 +26,7 @@ test('los módulos de cabecera oscura llevan el logo blanco, antes de su título
 });
 
 test('Malla, Mi malla y Tickets (ventanas claras): logo de color, y el blanco en el tema oscuro', () => {
-  for (const id of ['modal-malla', 'modal-malla-mia', 'modal-tickets']) {
+  for (const id of ['modal-malla', 'modal-malla-mia', 'modal-tickets', 'modal-firmas']) {
     const b = bloque(id);
     assert.match(b, /<span class="mod-logo-claro"><img class="mod-logo mod-logo-tema-claro" src="img\/marca\/logo-horizontal-color\.png"[^>]*alt="InConexion"[^>]*><img class="mod-logo mod-logo-tema-oscuro" src="img\/marca\/logo-horizontal-blanco\.png"[^>]*alt=""/, id);
   }
@@ -41,7 +41,7 @@ test('las imágenes existen y no se tocó el HTML de Edwin de Gestión STA', () 
   }
   // Los 10 del 09/12. El ORLANT nuevo (10/12/2026) también lleva el logo (regla de Edwin: todos los módulos); desde el
   // 11/12 (pedido de Edwin) es el logo grande del tablero de siempre, arriba a la derecha (gd-marca-logo), no mod-logo.
-  assert.equal((idx.match(/class="mod-logo"|class="mod-logo mod-logo-tema-claro"/g) || []).length, 10);
+  assert.equal((idx.match(/class="mod-logo"|class="mod-logo mod-logo-tema-claro"/g) || []).length, 11); // 31/12/2026: + «Mis actas por firmar»
   const nuevo = bloque('on-overlay');
   assert.match(nuevo, /<img class="gd-marca-logo" src="img\/marca\/logo-horizontal-blanco\.png"[^>]*alt="InConexion"/);
 });

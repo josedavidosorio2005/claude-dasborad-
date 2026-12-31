@@ -60,6 +60,7 @@ async function _entrarTrasLogin(data) {
     enterUserDashboard(); // Fase 357 (B): menú único de tarjetas («Administración» lleva al panel)
     if(typeof calReiniciarSesion === 'function') calReiniciarSesion(); // Fase 365: Calidad sin datos del usuario anterior
     if (typeof ticketsAlEntrar === 'function') ticketsAlEntrar(); // Fase 356
+    if (typeof firmasAlEntrar === 'function') firmasAlEntrar(); // 31/12/2026: «Mis actas por firmar»
     return;
   }
 
@@ -93,6 +94,7 @@ async function _entrarTrasLogin(data) {
   else { enterUserDashboard(); }
   if(typeof calReiniciarSesion === 'function') calReiniciarSesion(); // Fase 365: Calidad sin datos del usuario anterior
   if (typeof ticketsAlEntrar === 'function') ticketsAlEntrar(); // Fase 356
+  if (typeof firmasAlEntrar === 'function') firmasAlEntrar(); // 31/12/2026
 }
 document.getElementById('password').addEventListener('keydown',function(e){if(e.key==='Enter')doLogin();});
 // 30/12/2026: el botón viene apagado en la página, y se prende cuando llegaron todos los archivos. Antes, con internet lento, pulsarlo no hacía nada.
@@ -321,6 +323,7 @@ function doLogout(){
   if(typeof calSondeoReiniciar === 'function') calSondeoReiniciar(); // Fase 236
   if(typeof calReiniciarSesion === 'function') calReiniciarSesion(); // Fase 365: plantillas de Calidad del usuario anterior
   if(typeof ticketsAlSalir === 'function') ticketsAlSalir(); // Fase 356
+  if(typeof firmasAlSalir === 'function') firmasAlSalir(); // 31/12/2026: el acta abierta y lo que se estuviera dibujando
   if(typeof notifAlSalir === 'function') notifAlSalir(); // 29/12/2026: campana y sonido
   if(typeof inaordAlSalir === 'function') inaordAlSalir(); // 22/12: STA y gestiones proactivas (datos de pacientes)
   if(typeof cerrarVentanasAbiertas === 'function') cerrarVentanasAbiertas(); // Fase 362: toda ventana abierta (Calidad, etc.)

@@ -26,6 +26,7 @@ const DIALOGOS = ['clients-modal-overlay', 'sede-modal-overlay', 'modal-user', /
   'modal-wolkvox', // Fase W2: + «Probar conexión» con Wolkvox
   'modal-reporte-pdf', // Fase 355: + «Exportar PDF» del mes (Hospital La María)
   'modal-tickets', // Fase 356: + «Sugerencias / Tickets»
+  'modal-firmas', // 31/12/2026: + «Mis actas por firmar»
   'modal-malla', // Fase 358: + «Malla de turnos»
   'modal-malla-mia']; // 15/12: + «Mi malla» (se abre encima de Calidad)
 

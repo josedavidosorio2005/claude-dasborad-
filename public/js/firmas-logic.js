@@ -24,4 +24,33 @@ function firmaProblema(trazos) {
   return '';
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { FIRMA_LIMITES: FIRMA_LIMITES, firmaProblema: firmaProblema };
+// Al girar el celular cambia el espacio: la firma se corre para que se vea entera y, solo si no cabe, se achica. Nunca se deforma ni se agranda.
+function firmaEncajar(trazos, ancho, alto) {
+  if (!trazos.length || !(ancho > 0) || !(alto > 0)) return trazos;
+  var X = [Infinity, -Infinity], Y = [Infinity, -Infinity], libre = 4;
+  trazos.forEach(function (t) { for (var k = 0; k < t.length; k += 2) { X = [Math.min(X[0], t[k]), Math.max(X[1], t[k])]; Y = [Math.min(Y[0], t[k + 1]), Math.max(Y[1], t[k + 1])]; } });
+  var cabe = function (r, lado) { return r[0] >= 0 && r[1] <= lado; };
+  if (cabe(X, ancho) && cabe(Y, alto)) return trazos;
+  var k = Math.min(1, (ancho - 2 * libre) / ((X[1] - X[0]) || 1), (alto - 2 * libre) / ((Y[1] - Y[0]) || 1));
+  var mover = function (r, lado) { return Math.max(libre - r[0] * k, Math.min(0, lado - libre - r[1] * k)); };
+  var dx = mover(X, ancho), dy = mover(Y, alto), corto = function (v) { return Math.round(v * 10) / 10; };
+  return trazos.map(function (t) { return t.map(function (v, i) { return corto(v * k + (i % 2 ? dy : dx)); }); });
+}
+
+// El código QR de un acta abre SinCo con ?firma=<número del pedido>. → { id, resto }: el número, o '', y lo demás de la dirección.
+function firmaDelEnlace(buscar) {
+  var p = new URLSearchParams(buscar || ''), id = p.get('firma') || '';
+  p.delete('firma');
+  var resto = p.toString();
+  return { id: /^[A-Za-z0-9_-]{22}$/.test(id) ? id : '', resto: resto ? '?' + resto : '' };
+}
+
+// Una lista de pedidos como la cuenta el servidor para la campana: cuántos y la hora del más nuevo.
+function firmasResumen(lista) { return { n: lista.length, ultimo: lista.reduce(function (u, p) { return Math.max(u, Date.parse(p.pedidoAt)); }, 0) }; }
+// Solo cantidades: ni nombres ni números de acta.
+function firmasTexto(n) { return n === 1 ? '1 acta por firmar' : n + ' actas por firmar'; }
+function firmasTextoNo(n) { return n === 1 ? '1 acta que no quisieron firmar' : n + ' actas que no quisieron firmar'; }
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { FIRMA_LIMITES: FIRMA_LIMITES, firmaProblema: firmaProblema, firmaEncajar: firmaEncajar, firmaDelEnlace: firmaDelEnlace, firmasResumen: firmasResumen, firmasTexto: firmasTexto, firmasTextoNo: firmasTextoNo };
+}

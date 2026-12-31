@@ -19,6 +19,8 @@ const s3 = (req) => ({ cliente: req.app.locals.invS3Cliente }); // solo lo ponen
 const falla = (res, que, error) => (e) => { console.error('[firmas] no se pudo ' + que + ': ' + (e && e.name)); res.status(502).json({ error }); };
 
 router.get('/firmas', requireActor, empleado, wrap((req, res) => { res.json(suyas(req)); }));
+// Lo que dice la campana: cuántas tiene por firmar y, para Sistemas, cuántas no quisieron firmar (firmas.js de la pantalla).
+router.get('/firmas/avisos', requireActor, empleado, wrap((req, res) => { res.json(F.avisos(db, req.actor)); }));
 router.get('/firmas/:id', requireActor, empleado, wrap((req, res) => {
   const r = F.abrir(db, req.actor, req.params.id);
   res.status(r.status).json(r.error ? { error: r.error } : r.pedido);

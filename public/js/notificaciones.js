@@ -51,6 +51,7 @@ function notifRecibir(clave, datos) {
   var f = _notif.fuentes[clave] || (_notif.fuentes[clave] = { n: 0, conocido: null });
   var d = datos || {}, primera = f.conocido === null, e = notifEvaluar(f.conocido, d.ultimo);
   f.n = Math.max(0, Math.floor(Number(d.n) || 0));
+  f.sale = f.sale || f.n > 0 || !d.callada; // 31/12/2026: `callada` = sin campana hasta que haya algo; lo primero que llegue sí suena
   f.conocido = e.conocido;
   notifPintar();
   if (primera) {
@@ -183,7 +184,7 @@ function notifPintar() {
   var claves = Object.keys(_notif.fuentes), activo = notifSonidoActivo();
   var total = claves.reduce(function (t, k) { return t + _notif.fuentes[k].n; }, 0);
   Array.prototype.forEach.call(document.querySelectorAll('.notif'), function (caja) {
-    caja.classList.toggle('hidden', !claves.length);
+    caja.classList.toggle('hidden', !claves.some(function (k) { return _notif.fuentes[k].sale; }));
     caja.querySelector('.notif-btn').setAttribute('aria-label', notifEtiqueta(total));
     var num = caja.querySelector('.notif-num');
     num.textContent = total ? notifCantidad(total) : '';

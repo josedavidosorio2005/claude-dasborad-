@@ -440,7 +440,7 @@ declarar(['PUT /inv/preferencias'], 'skip');
 // 30/12/2026: qué cuenta es de cada persona del Inventario; los mismos dos roles, probado en inventario-enlace-30dic.test.js.
 declarar(['GET /inv/enlaces', 'PUT /inv/enlaces/:id', 'POST /inv/enlaces/:id/quitar'], 'skip');
 // 30/12/2026: pedir la firma de un acta (Sistemas y el administrador) y leer lo propio (cada quien lo suyo) -- rol por rol en firmas-30dic.test.js.
-declarar(['GET /inv/firmas', 'POST /inv/actas/:id/firma', 'POST /inv/actas/:id/firma/anular', 'GET /firmas', 'GET /firmas/:id', 'POST /firmas/:id/desacuerdo'], 'skip');
+declarar(['GET /inv/firmas', 'POST /inv/actas/:id/firma', 'POST /inv/actas/:id/firma/anular', 'GET /firmas', 'GET /firmas/avisos', 'GET /firmas/:id', 'GET /firmas/:id/pdf', 'POST /firmas/:id/desacuerdo', 'POST /firmas/:id/firmar'], 'skip');
 // Fase GH7: la Gestión humana anterior (/gh/personal*, /gh/resumen) se retiró: ya no tiene rutas (un
 // middleware responde 410), probado en gestion-humana.test.js y abajo.
 

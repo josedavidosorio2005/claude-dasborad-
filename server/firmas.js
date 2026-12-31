@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS firmas_pedidos (
 CREATE UNIQUE INDEX IF NOT EXISTS idx_firmas_una_abierta ON firmas_pedidos (modulo, ref) WHERE estado = 'pendiente';
 CREATE INDEX IF NOT EXISTS idx_firmas_cuenta ON firmas_pedidos (cuentaId, estado);
 CREATE INDEX IF NOT EXISTS idx_firmas_archivo ON firmas_pedidos (archivo) WHERE archivo IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_firmas_documento ON firmas_pedidos (modulo, ref);
 `);
 }
 
@@ -45,7 +46,8 @@ CREATE INDEX IF NOT EXISTS idx_firmas_archivo ON firmas_pedidos (archivo) WHERE 
 //   lectura(contenido) → lo que lee la persona: { datos: [[rótulo, valor]], secciones: [{ titulo, nota, filas: [{ titulo, detalle }] }], observaciones, texto, casilla };
 //   pdf(contenido, firma) → { nombre, buf }, con la firma puesta;
 //   archivos → { subir(db, { id, nombre, buf }, quien, opts), leer(db, id, opts), borrar(db, id, quien) }, en almacenamiento privado;
-//   firmada(db, ref, archivo, quien, hora) → deja firmado el documento, en la misma transacción que cierra el pedido, y dice qué se anota en el Historial.
+//   firmada(db, ref, archivo, quien, hora) → deja firmado el documento, en la misma transacción que cierra el pedido, y dice qué se anota en el Historial;
+//   atiende(actor) → a quién se le avisa cuando alguien no está de acuerdo.
 const MODULOS = new Map();
 const registrar = (modulo, m) => { MODULOS.set(modulo, m); };
 const sha256 = (x) => crypto.createHash('sha256').update(x).digest('hex');
@@ -98,11 +100,25 @@ const conCuenta = (actor) => !!actor && Number.isInteger(actor.id);
 const corto = (p) => ({ id: p.id, modulo: p.modulo, titulo: p.titulo, pedidoPor: p.pedidoPor, pedidoAt: p.pedidoAt });
 function pendientes(db, actor) {
   const memo = {};
-  return conCuenta(actor) ? db.prepare("SELECT rowid AS n, * FROM firmas_pedidos WHERE cuentaId = ? AND estado = 'pendiente' ORDER BY rowid DESC").all(actor.id).filter((p) => !porque(db, p, memo)) : [];
+  return conCuenta(actor) ? db.prepare("SELECT * FROM firmas_pedidos WHERE cuentaId = ? AND estado = 'pendiente' ORDER BY rowid DESC").all(actor.id).filter((p) => !porque(db, p, memo)) : [];
 }
 const mias = (db, actor) => pendientes(db, actor).map(corto);
 // Las que ya firmó, para volver a bajar su copia: las últimas 30.
 const firmadas = (db, actor) => (conCuenta(actor) ? db.prepare("SELECT * FROM firmas_pedidos WHERE cuentaId = ? AND estado = 'firmada' ORDER BY cerradoAt DESC LIMIT 30").all(actor.id) : []).map((p) => ({ id: p.id, titulo: p.titulo, cerradoAt: p.cerradoAt }));
+
+// ── Para la campana ── Cuántos hay y la hora del más nuevo: con un número que crece, la pantalla sabe si llegó algo.
+const resumen = (L, campo) => ({ n: L.length, ultimo: L.reduce((u, p) => Math.max(u, Date.parse(p[campo])), 0) });
+// Lo que alguien no quiso firmar y sigue igual: hasta que se corrija, se vuelva a pedir o se firme en papel.
+function sinAcuerdo(db, modulo) {
+  const memo = {};
+  return db.prepare("SELECT * FROM firmas_pedidos p WHERE modulo = ? AND estado = 'desacuerdo' AND rowid = (SELECT MAX(rowid) FROM firmas_pedidos WHERE modulo = p.modulo AND ref = p.ref)").all(modulo).filter((p) => !porque(db, p, memo));
+}
+function avisos(db, actor) {
+  const suyos = [...MODULOS].filter(([, m]) => m.atiende(actor)).map(([modulo]) => modulo);
+  const f = conCuenta(actor) ? db.prepare("SELECT COUNT(*) AS n FROM firmas_pedidos WHERE cuentaId = ? AND estado = 'firmada'").get(actor.id).n : 0;
+  return { mias: resumen(pendientes(db, actor), 'pedidoAt'), firmadas: f, ...(suyos.length ? { sinAcuerdo: resumen(suyos.flatMap((m) => sinAcuerdo(db, m)), 'cerradoAt') } : {}) };
+}
+
 const mio = (db, actor, id) => (conCuenta(actor) ? db.prepare('SELECT * FROM firmas_pedidos WHERE id = ? AND cuentaId = ?').get(String(id), actor.id) : null);
 const NO_EXISTE = { status: 404, error: 'No tienes ese documento por firmar' };
 const YA_NO = 'Este documento cambió o se anuló, y ya no se firma aquí. Si hace falta, te lo vuelven a pedir.'; // el porqué lo ve quien lo pidió
@@ -171,4 +187,4 @@ function alterado(db, archivo, buf) {
   return p && p.archivoHuella !== sha256(buf) ? 'Este PDF no es el que se firmó: cambió después de la firma. Avísale al administrador.' : '';
 }
 
-module.exports = { TABLAS, crearTablas, registrar, pedir, anular, estados, mias, firmadas, abrir, enDesacuerdo, firmar, copia, alterado };
+module.exports = { TABLAS, crearTablas, registrar, pedir, anular, estados, mias, firmadas, avisos, abrir, enDesacuerdo, firmar, copia, alterado };

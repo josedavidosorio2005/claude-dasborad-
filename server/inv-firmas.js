@@ -64,7 +64,7 @@ function firmada(db, ref, archivo, quien, hora) {
 }
 
 const archivos = { subir: (db, a, quien, opts) => AR.subir(db, { id: a.id, nombre: a.nombre, base64: a.buf.toString('base64') }, quien, opts), leer: AR.leerArchivo, borrar: AR.borrar };
-F.registrar(MODULO, { actual, lectura, pdf, archivos, firmada });
+F.registrar(MODULO, { actual, lectura, pdf, archivos, firmada, atiende: E.puede });
 
 module.exports = {
   pedir: (db, id, quien, ahora) => F.pedir(db, MODULO, id, quien, ahora),

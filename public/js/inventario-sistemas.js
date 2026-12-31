@@ -12,11 +12,13 @@ function inventarioSistemasUrl(buildId) {
 // Lo que lo abrió: al cerrarlo, el foco vuelve ahí y no al comienzo de la página (24/12/2026).
 var inventarioSistemasVolver = null;
 
-function inventarioSistemasAbrir() {
+// `seccion` (opcional, 31/12/2026): en qué parte abre; la campana la usa para «Actas».
+function inventarioSistemasAbrir(seccion) {
   var fr = document.getElementById('is-frame');
   if (!fr) return;
   if (document.activeElement !== fr) inventarioSistemasVolver = document.activeElement;
-  if (!fr.getAttribute('src')) fr.setAttribute('src', inventarioSistemasUrl(typeof window !== 'undefined' && window.__BUILD_ID__));
+  if (!fr.getAttribute('src')) fr.setAttribute('src', inventarioSistemasUrl(typeof window !== 'undefined' && window.__BUILD_ID__) + (seccion ? '#' + seccion : ''));
+  else if (seccion) { try { fr.contentWindow.go(seccion); } catch (e) { /* todavía está abriendo */ } }
   openModal('is-overlay');
   try { fr.focus(); } catch (e) { /* nada */ }
 }

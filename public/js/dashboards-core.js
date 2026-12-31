@@ -36,12 +36,12 @@ function renderDashGrid(){
   var sinTickets = rolActual==='CLIENTES_DASH' && (pu.campana_ORLANT===true || pu.cliente_ORLANT===true);
   var extra = dashTarjetasEntrada(rolActual, isFullAdmin(), puedeCargar, sinTickets, { administra: pu.mallaAdminSistemas===true, equipo: pu.mallaEquipoSistemas===true });
   var tarjetaEntrada = function(t){
-    var esTk = t.key==='tickets'; // Fase 364: la tarjeta lleva el contador de tickets nuevos
-    return '<div class="dash-btn mod-clientes dash-entrada-'+t.key+(esTk?' tk-menu-btn':'')+'" role="button" tabindex="0" data-entrada="'+t.key+'"'+(esTk?' aria-haspopup="dialog"':'')+' data-onclick="'+t.accion+'()">'+
-      (esTk?'<span class="tk-badge tk-badge-tarjeta hidden" data-tk-badge aria-hidden="true"></span>':'')+
+    var esTk = t.key==='tickets', esFir = t.key==='firmas'; // Fase 364: la tarjeta lleva el contador de tickets nuevos; 31/12/2026: el de actas por firmar
+    return '<div class="dash-btn mod-clientes dash-entrada-'+t.key+(esTk?' tk-menu-btn':esFir?' fir-menu hidden':'')+'" role="button" tabindex="0" data-entrada="'+t.key+'"'+(esTk||esFir?' aria-haspopup="dialog"':'')+' data-onclick="'+t.accion+'()">'+
+      (esTk||esFir?'<span class="tk-badge tk-badge-tarjeta hidden" '+(esTk?'data-tk-badge':'data-fir-badge')+' aria-hidden="true"></span>':'')+
       '<div class="dash-icon"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg?v=2#'+t.icon+'"></use></svg></div>'+
       '<div class="dash-label">'+t.label+'</div>'+
-      (esTk?'<span class="sr-only" data-tk-sr></span>':'')+ // 25/11: los nuevos, para el lector de pantalla (sin aria-label que tape el texto visible)
+      (esTk||esFir?'<span class="sr-only" '+(esTk?'data-tk-sr':'data-fir-sr')+'></span>':'')+ // 25/11: los nuevos, para el lector de pantalla (sin aria-label que tape el texto visible)
       '<div class="dash-sub">'+t.sub+'</div></div>';
   };
   // «Administración» y «Mi portal» primero; «Cargar Datos» al final, como antes.
@@ -61,6 +61,11 @@ function renderDashGrid(){
     var otHtml = tarjetaEntrada({ key: 'orlant_tablero', label: 'ORLANT · Tablero nuevo', sub: 'En prueba: inbound, outbound, back office y asesores', icon: 'i-layout-dashboard', accion: 'openOrlantTablero' });
     var staT = grid.querySelector('[data-entrada="sta"]');
     if (staT) staT.insertAdjacentHTML('afterend', otHtml); else grid.insertAdjacentHTML('beforeend', otHtml);
+  }
+  // 31/12/2026: «Mis actas por firmar» (firmas.js). Escondida hasta que haya alguna, por firmar o ya firmada.
+  if (typeof firmasPintarMenu === 'function') {
+    grid.insertAdjacentHTML('beforeend', tarjetaEntrada({ key: 'firmas', label: 'Mis actas por firmar', sub: 'Léelas y fírmalas aquí, y descarga tu copia', icon: 'i-file-text', accion: 'firmasAbrir' }));
+    firmasPintarMenu();
   }
   // Fase GH2: «Talento humano» para el rol GESTION_HUMANA, solo si el servidor lo deja (GH_ROL_ACTIVO).
   if (typeof talentoHumanoTarjetaRol === 'function') talentoHumanoTarjetaRol(rolActual, isFullAdmin(), grid, tarjetaEntrada);
