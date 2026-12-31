@@ -190,3 +190,16 @@ test('borrar el pedido borra sus avisos; en pruebas nunca se usa el SES de verda
   assert.ok(!/[\w.]@[\w-]+\.\w/.test(fs.readFileSync(path.join(__dirname, '..', 'soporte-correo.js'), 'utf8')), 'ninguna dirección en el código');
   assert.ok(!JSON.stringify((await request(app).get(R).set(H('sis'))).body).includes('orreo":'), 'no sale al navegador');
 });
+
+test('el programador: al arrancar cierra lo que quedó a medias, envía solo y se detiene; el servidor lo arranca y lo detiene', async () => {
+  const s = ses(), espera = async (f) => { for (let i = 0; i < 100 && !f(); i++) await new Promise((r) => setTimeout(r, 20)); assert.ok(f()); };
+  await pide('luz'); db.exec("UPDATE soporte_correos SET estado = 'ENVIANDO'"); await pide('luz');
+  const p = C.iniciar(db, { cliente: s.cliente, leer: async () => ON, logEvent, cadaMs: 30 });
+  try {
+    await espera(() => s.salio.length === 1); assert.deepEqual(lista().map((x) => x.estado).slice(0, 1), ['INCIERTO']);
+    await pide('luz'); await espera(() => s.salio.length === 2);
+  } finally { p.detener(); }
+  await new Promise((r) => setTimeout(r, 80)); await pide('luz'); await new Promise((r) => setTimeout(r, 120)); assert.equal(s.salio.length, 2, 'detenido no envía');
+  const srv = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+  assert.match(srv, /config\.isTest \? null : require\('\.\/soporte-correo'\)\.iniciar\(/); assert.match(srv, /correoSoporte\.detener\(\)/);
+});
