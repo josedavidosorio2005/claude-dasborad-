@@ -7,7 +7,7 @@ const vm = require('vm');
 const API = require('../../public/gestion-humana/inventario-api.js');
 
 const PUB = path.join(__dirname, '..', '..', 'public', 'gestion-humana');
-const GUIONES = ['inventario-rangos.js', 'inventario-equipos.js', 'inventario-acta-unica.js', 'inventario-app.js', 'inventario-gh.js', 'inventario-codigos.js', 'inventario-soportes.js'].map((f) => new vm.Script(fs.readFileSync(path.join(PUB, f), 'utf8'), { filename: f }));
+const GUIONES = ['inventario-rangos.js', 'inventario-equipos.js', 'inventario-acta-unica.js', 'inventario-app.js', 'inventario-gh.js', 'inventario-codigos.js', 'inventario-soportes.js', 'inventario-enlace.js'].map((f) => new vm.Script(fs.readFileSync(path.join(PUB, f), 'utf8'), { filename: f }));
 const espera = async (n = 12) => { for (let i = 0; i < n; i++) await new Promise((r) => setImmediate(r)); };
 function caja(sel) {
   const clases = new Set(sel === '#modal' || sel === '#ask' ? ['hide'] : []), oye = {};
@@ -20,7 +20,7 @@ function caja(sel) {
 // soporte» están si lo último que se pintó en la ventana las trae (y dejan de estar cuando la ventana muestra otra cosa).
 // `antes(ctx)`: lo que haya que poner antes de cargar los archivos (inventario-acta-descarga-29dic: el almacén de verdad).
 function abrir(datos, red, guarda, antes) {
-  const cajas = {}, avisos = [], faltan = new Set(['#sopNuevo .sop-form', '#sopTipo', '#i_fecharet', '#mbody input[name=stSel]']), nada = () => {};
+  const cajas = {}, avisos = [], faltan = new Set(['#sopNuevo .sop-form', '#sopTipo', '#i_fecharet', '#mbody input[name=stSel]', '#enFicha']), nada = () => {};
   const PUESTOS = { '#sopMov': 'id="sopMov"', '#sopSec': 'id="sopSec"' };
   const el = (sel) => {
     const v = cajas['#mbody'];
@@ -36,7 +36,7 @@ function abrir(datos, red, guarda, antes) {
     open: () => ({ close() { orden.push('cierra la pestaña'); } }),
     document: { createTreeWalker: () => ({ nextNode: () => false }), body: caja('body'), head: caja('head'), addEventListener: nada, getElementById: (id) => el('#' + id), querySelector: el, querySelectorAll: () => [], createElement: () => caja('nuevo') },
     INV_STORE: { getItem: (k) => (k in guardado ? guardado[k] : null), setItem: (k, v) => { guardado[k] = String(v); } },
-    SINCO_INV: { CONFIRMAR: {}, revisarCopia: nada, archivos: () => ({ put: async () => {}, get: async () => null, del: async () => {} }), soportes, codigos: { leer: async () => ({ rangos: [], cargas: [] }), guardarAhora: async () => ({ ok: true }) } } });
+    SINCO_INV: { CONFIRMAR: {}, revisarCopia: nada, archivos: () => ({ put: async () => {}, get: async () => null, del: async () => {} }), soportes, codigos: { leer: async () => ({ rangos: [], cargas: [] }), guardarAhora: async () => ({ ok: true }) }, enlaces: { leer: async () => ({ personas: [], cuentas: [] }) } } });
   ctx.window = vm.runInContext('globalThis', ctx);
   if (antes) antes(ctx);
   for (const g of GUIONES) g.runInContext(ctx);

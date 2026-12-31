@@ -290,11 +290,29 @@ test('la foto: en S3 privado, solo la ven quien lo pidió y Sistemas, y se revis
   } finally { delete process.env.ACTAS_S3_BUCKET; delete app.locals.soporteS3Cliente; }
 });
 
+test('la foto: varias a la vez no se pasan del tope ni dejan archivos sueltos en S3', async () => {
+  limpia(); process.env.ACTAS_S3_BUCKET = 'bucket-de-prueba'; const F = require('../tickets-soporte-foto');
+  // S3 contesta cuando se le diga: así se cruzan de verdad.
+  const espera = [], subidas = []; app.locals.soporteS3Cliente = { send: (c) => { subidas.push(c.input.Key); return new Promise((ok, no) => espera.push({ ok: () => ok({}), no: () => no(new Error('x')) })); } };
+  const llega = async (n) => { for (let i = 0; i < 400 && espera.length < n; i++) await new Promise((r) => setTimeout(r, 5)); assert.equal(espera.length, n); }, manda = (id, d) => { const q = sube('ase', id, d); q.then(() => {}); return q; };
+  try {
+    const id = (await pide('ase')).body.ticket.id, primera = manda(id, JPG()); await llega(1);
+    for (const d of [JPG(), PNG]) { const r = await sube('ase', id, d); assert.deepEqual([r.status, r.body.error], [409, 'Ya se está subiendo una foto a este pedido. Espera un momento.']); }
+    espera[0].no(); assert.equal((await primera).status, 502); const otra = manda(id, PNG); await llega(2); espera[1].ok(); assert.equal((await otra).status, 201, 'si falla, suelta el cupo'); assert.equal(subidas.length, 2);
+    // Con 18 de hoy y dos subiendo, la siguiente ya no cabe.
+    const pon = db.prepare('INSERT INTO tickets_soporte_fotos (ticketId, nombre, mime, bytes, sha256, s3Key, subidoPor, subidoAt) SELECT ?, nombre, mime, bytes, sha256, s3Key, subidoPor, subidoAt FROM tickets_soporte_fotos WHERE ticketId = ?');
+    for (let i = 0; i < F.POR_DIA - 3; i++) pon.run((await pide('ase', { descripcion: 'de hoy ' + i })).body.ticket.id, id);
+    const mas = []; for (let i = 0; i < 3; i++) mas.push((await pide('ase', { descripcion: 'a la vez ' + i })).body.ticket.id);
+    const a = manda(mas[0], JPG()), b = manda(mas[1], JPG()); await llega(4); const c = await sube('ase', mas[2], JPG()); assert.equal(c.status, 429, JSON.stringify(c.body)); espera[2].ok(); espera[3].ok();
+    assert.deepEqual([(await a).status, (await b).status, subidas.length], [201, 201, 4]); assert.equal((await sube('ase', mas[2], JPG())).status, 429);
+  } finally { delete process.env.ACTAS_S3_BUCKET; delete app.locals.soporteS3Cliente; limpia(); }
+});
+
 // ── Los equipos ──
 test('el equipo que falló: nunca por el nombre; con el enlace confirmado, cada quien solo los suyos; el Inventario no cambia', async () => {
   limpia();
   const pon = (seccion, valor) => db.prepare('INSERT OR REPLACE INTO inv_estado (seccion, valor, version, actualizadoPor, actualizadoAt) VALUES (?,?,1,?,?)').run(seccion, JSON.stringify(valor), 'prueba', '2026-12-30T00:00:00Z');
-  const guardadas = db.prepare('SELECT * FROM inv_estado').all(), sinEnlace = S.enlace.personaDe;
+  const guardadas = db.prepare('SELECT * FROM inv_estado').all();
   pon('agentes', [{ id: 'a1', cedula: '1000000001', nombre: 'Ana Pérez Prueba' }, { id: 'a2', cedula: '1000000002', nombre: 'Beatriz Pérez Prueba' }]);
   pon('portatil', [{ id: 'p1', codigo: '10001', agenteId: 'a1', serial: 'SERIAL-SECRETO' }, { id: 'p2', codigo: '10002', agenteId: 'a2' }, { id: 'p3', codigo: '10003' }]);
   pon('diadema', [{ id: 'd1', codigodiadema: '40001', agenteId: 'a1' }]);
@@ -306,7 +324,7 @@ test('el equipo que falló: nunca por el nombre; con el enlace confirmado, cada 
     assert.match((await pide('ase', { equipo: 'Diadema 40001' })).body.error, /tus equipos/);
     assert.equal((await ve('cli', '/equipos')).status, 403);
     // Con el enlace confirmado: los suyos, tipo y código.
-    S.enlace.personaDe = (_db, actor) => ({ [ids.ase]: 'a1', [ids.ase2]: 'a2' })[actor.id] || null;
+    for (const [persona, u] of [['a1', 'ase'], ['a2', 'ase2']]) assert.equal((await request(app).put('/api/inv/enlaces/' + persona).set(H(tk.sis)).send({ cuentaId: Number(ids[u]) })).status, 201);
     assert.deepEqual([await eq('ase'), await eq('ase2'), await eq('cal')], [{ equipos: ['Portátil 10001', 'Diadema 40001'] }, { equipos: ['Portátil 10002'] }, { equipos: [] }]);
     const r = await pide('ase', { equipo: 'Diadema 40001' });
     assert.deepEqual([r.status, r.body.ticket.equipo], [201, 'Diadema 40001']);
@@ -315,8 +333,7 @@ test('el equipo que falló: nunca por el nombre; con el enlace confirmado, cada 
     await cambia('sis', r.body.ticket.id, { version: 1, responsable: 'YO', estado: 'RESUELTO' });
     assert.equal(JSON.stringify(db.prepare('SELECT * FROM inv_estado ORDER BY seccion').all()), foto, 'el Inventario queda igual');
   } finally {
-    S.enlace.personaDe = sinEnlace;
-    db.exec('DELETE FROM inv_estado'); for (const f of guardadas) db.prepare('INSERT INTO inv_estado (seccion, valor, version, actualizadoPor, actualizadoAt) VALUES (?,?,?,?,?)').run(f.seccion, f.valor, f.version, f.actualizadoPor, f.actualizadoAt);
+    db.exec('DELETE FROM inv_enlaces; DELETE FROM inv_estado'); for (const f of guardadas) db.prepare('INSERT INTO inv_estado (seccion, valor, version, actualizadoPor, actualizadoAt) VALUES (?,?,?,?,?)').run(f.seccion, f.valor, f.version, f.actualizadoPor, f.actualizadoAt);
   }
 });
 
