@@ -1,4 +1,4 @@
-# Pendientes (al miércoles 30/12/2026)
+# Pendientes (al jueves 31/12/2026)
 
 El único lugar con lo que falta. Ordenado de nuevo el 28/12/2026 por pedido del usuario: salió lo que ya estaba hecho y el resto quedó en tres grupos.
 
@@ -89,6 +89,9 @@ Pueden estar superadas por lo que se hizo después. **Recomendación:** pasarle 
 | 18 | Jairo | **Talento humano:** ¿«primer empleo formal» cuenta también a quien marcó solo «primer empleo»? | Dejarlo como está (cuenta los dos) hasta que lo confirme |
 | 42 | Isabel | **Correos y SMS** que se iban a definir para el 23/12 | Preguntarle si sigue en pie |
 | 44c | Sistemas | **Inventario, soportes de los equipos:** falta subir a mano las fichas en papel. Todavía no hay ninguna | Empezar por una sola: es la primera subida real al almacén de archivos desde el Inventario. Si una ficha es de un equipo que ya no está, primero se registra |
+| 69 | Sistemas | **Inventario, clasificación por procesador** (anotado el 31/12, sin construir): hoy «Rendimiento» (Bajo, Medio o Alto) sale solo de la RAM. Falta la regla: qué procesadores son de cada nivel, y qué se muestra cuando el procesador dice una cosa y la RAM otra | Que manden la lista de los que hay, marcada. Que valga el más bajo de los dos, y «Sin dato» si falta alguno |
+| 70 | Gestión Humana | **Colillas de pago en SinCo** (anotado el 31/12, sin construir): falta saber cómo salen de la nómina (un PDF por persona o un archivo para todos), cada cuánto, quién las sube y cuánto tiempo se guardan | Que cada quien vea solo la suya, con su usuario confirmado (el mismo enlace de las actas), en el almacén privado. Es información de salarios: definir primero quién más la puede ver y dejar registro de cada descarga |
+| 71 | La gerencia | **Política de retención de datos** (anotado el 31/12, sin construir): cuánto tiempo se guarda cada cosa y quién aprueba borrar. El borrador es del 24/11 y no tiene respuesta escrita: [`politica-retencion-datos.md`](politica-retencion-datos.md) | Responder las cinco preguntas del final. Agregarle lo que llegó después: fotos de Soporte y actas firmadas. Mientras tanto se guarda todo, y borrar sigue pidiendo inventario, ensayo con cifras, respaldo y «OK borrar» |
 
 ## 3. Ya se puede hacer
 
@@ -120,6 +123,8 @@ Pueden estar superadas por lo que se hizo después. **Recomendación:** pasarle 
 | 9 | **Hospital La María, diciembre:** faltan del 1 al 6, el 8 y el 9 | «Ejecutar ahora» por tandas: son consultas a Wolkvox y cada una necesita OK escrito |
 | 12 | **Molano:** está apagado. El 18/12, el día de la prueba, no hubo llamadas | Elegir un día con llamadas y dar el OK a 2 consultas |
 | 38 | **ORLANT, Calidad:** 30 monitoreos de personas sin usuario de asesor | Si siguen en la campaña, crear el usuario y enlazarlos. Si no, dejarlo |
+| 72 | **La sesión se cierra antes de las 8 horas** (revisado el 31/12, sin cambiar nada). Publicar una versión no la cierra. La cierra recargar la página: la mayoría de las veces hubo una versión nueva en medio, con su aviso y su botón «Recargar ahora» | Que ese botón conserve la misma sesión, con la hora en que ya vencía: no la alarga. Son unas 40 líneas. Recargar con F5 seguiría pidiendo la clave, a propósito, por los equipos compartidos. Mientras tanto, publicar menos veces en horario de trabajo |
+| 73 | **Soporte a Sistemas, avisos por correo:** hoy SinCo no puede enviar correos | El plan, el costo y lo que haría el usuario están en [`plan-correo-soporte.md`](plan-correo-soporte.md) |
 
 ### Con fecha
 
