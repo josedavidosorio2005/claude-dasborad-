@@ -118,7 +118,7 @@ Pueden estar superadas por lo que se hizo después. **Recomendación:** pasarle 
 | 60 | **MOBILIZE, Encuesta:** ¿Sistemas sigue leyendo los comentarios? Las observaciones de Calidad ya no le llegan | No: que se le oculten, como las observaciones |
 | 9b | **MOBILIZE, tablero nuevo:** completo, con las mismas cifras y solo para el administrador. ¿Se abre? | Mirarlo primero. Antes falta el punto 9c |
 | 6 | **Hospital La María, tablero nuevo: EN PAUSA** (usuario, 28/12). Edwin lo va a rediseñar desde cero, con descarga en PDF. El que está construido sigue solo para el administrador | No hacerle más cambios ni abrirlo. Esperar el diseño de Edwin |
-| 35 | **ORLANT, salida:** «Codificaciones» se guarda en cada navegador | Guardarla en el servidor, una sola para todos. Los intentos por registro, solo si Edwin los pide |
+| 35 | **ORLANT, salida:** «Codificaciones» se guarda en cada navegador | Guardarla en el servidor, una sola para todos: el plan está en `docs/plan-orlant-codificaciones.md` y falta el OK. Los intentos por registro, solo si Edwin los pide |
 | 9 | **Hospital La María, diciembre:** faltan del 1 al 6, el 8 y el 9 | «Ejecutar ahora» por tandas: son consultas a Wolkvox y cada una necesita OK escrito |
 | 12 | **Molano:** está apagado. El 18/12, el día de la prueba, no hubo llamadas | Elegir un día con llamadas y dar el OK a 2 consultas |
 | 38 | **ORLANT, Calidad:** 30 monitoreos de personas sin usuario de asesor | Si siguen en la campaña, crear el usuario y enlazarlos. Si no, dejarlo |
