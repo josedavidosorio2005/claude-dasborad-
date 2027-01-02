@@ -29735,3 +29735,17 @@ Pedido del usuario, tras el ensayo de las corridas de año nuevo: quitar la fals
 - **Sin consultas nuevas,** sin cambios en SSM ni migración. Las demás campañas piden día por día y ya tenían su regla.
 - **Ensayo local** de las corridas del 31/12 al 5/1 con un Wolkvox falso, en las cuatro formas en que contesta que no hay nada y con llamadas el sábado: MOBILIZE bien en todas y diciembre completo.
 - **Prueba:** `mobilize-mes-que-empieza-31dic.test.js` (16). **Se revierte** con un PR que deshaga el merge.
+
+## 02/01/2027: Usuarios, dos administradores con la misma cuenta abierta (v1.453.3)
+
+Pedido del usuario (punto 55): si la cuenta cambió desde que el administrador la abrió, no guardar encima, decir quién la cambió y cuándo, y ofrecer la versión actual sin perder de vista lo escrito. Que lo valide el servidor.
+
+- **Qué pasaba:** la pantalla mandaba la cuenta entera, con los permisos de cuando se cargó la lista. El segundo que guardaba borraba lo del primero sin que nadie lo notara. Si los dos suspendían la misma cuenta, el segundo la volvía a activar.
+- **La versión de la cuenta** (`server/cuentas-version.js`) son dos partes: el momento del último cambio hecho por un administrador y una huella de lo que se ve (nombre, usuario, rol, estado, permisos y campaña). La primera cubre la contraseña, que no se ve; la segunda, un ajuste hecho por una migración, que se avisa sin culpar a nadie.
+- **No son un cambio:** guardar sin modificar nada, que la persona entre o que cambie su propia contraseña. Sin eso, crear una cuenta y corregirla después de que la persona entrara daría un aviso falso.
+- **Las respuestas:** 409 (`CUENTA_CAMBIADA`) con quién, cuándo y la cuenta actual; 428 (`SIN_VERSION`) para una página abierta desde antes del cambio, que dice que se recargue. El permiso sobre la cuenta se revisa antes, y cada quien recibe de ella lo mismo que ve en su lista (`cuentaPara`).
+- **A la vez de verdad:** cifrar una contraseña toma un momento. Después de cifrarla se vuelve a comparar, y de ahí a la escritura no hay esperas. Dos cuentas renombradas a la vez al mismo usuario ya no dan error del servidor: la segunda dice que ya existe.
+- **Cambiar la contraseña con su propio botón no pide la versión:** es a propósito y no toca nada más. Sí cuenta como cambio para quien tenga la cuenta abierta.
+- **Migración `users_cambiada_v1`:** agrega dos columnas vacías a `users` (`cambiada_at`, `cambiada_por`). No toca ninguna cuenta.
+- **Pruebas:** `usuarios-dos-administradores-2ene.test.js` (17) y las que editan cuentas, con la versión. Revisado con dos navegadores a la vez a 375, 768 y 1440, con fondo claro y oscuro.
+- **Se revierte** con un PR que deshaga el merge; las dos columnas pueden quedarse.

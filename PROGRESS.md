@@ -8,8 +8,12 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.453.2` (ver `server/package.json`, expuesta en
+- **Versión**: `1.453.3` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **Usuarios, dos administradores a la vez (v1.453.3, 02/01; pedido del usuario, punto 55):** cada cuenta sale de `GET /users` con su `version` (`server/cuentas-version.js`): cuándo la cambió un administrador por última vez y una huella de lo que se ve de
+  ella. Editar, cambiar permisos, suspender y eliminar exigen devolverla: si ya no es la misma, 409 con quién, cuándo y la cuenta actual; si no llega (página de antes), 428. Con contraseña nueva se vuelve a mirar después de cifrarla. Lo que hace la propia
+  persona (entrar, cambiar su clave) no cuenta. Migración `users_cambiada_v1`: agrega `cambiada_at` y `cambiada_por`, vacías. En la ventana, `muMostrarChoque` y `muCargarActual` (`users.js`); los interruptores de Permisos van en fila (`persistPerms`). Al abrir una
+  cuenta se pide como está (`GET /users?id=`). Prueba: `usuarios-dos-administradores-2ene.test.js`; las demás usan `conVersion` (`tests/helpers.js`).
 - **MOBILIZE, el mes que apenas empieza (v1.453.2, 31/12; pedido del usuario):** MOBILIZE pide el mes entero. Si el Flujo del mes en curso llegó bien, en cero y sin nada guardado (`aunSinDatos`, `wolkvox-auto.js`), un 404 de Wolkvox a los demás reportes de ESE mes en ESA corrida cuenta como «sin registros»
   (`mesSinDatos`, `_pedir` en `wolkvox-modulos.js`). Clave, conexión, límite, otro error, el mes cerrado o un mes con llamadas siguen saliendo como falla. Cargar datos dice «enero de 2027 todavía no tiene datos», en todas las campañas (`centroAlDia`). Prueba: `mobilize-mes-que-empieza-31dic.test.js`.
 - **«Recargar ahora» conserva la sesión (v1.453.1, 31/12; pedido del usuario):** la sesión sigue solo en la memoria de la página. Antes de recargar, la página pide un pase (`POST /auth/pase`, `server/pase-recarga.js`): un número al azar, de un solo uso y de 30 segundos, que cruza en `sessionStorage`. La nueva lo borra y lo cambia por el mismo token

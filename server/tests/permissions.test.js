@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { request, app, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const { request, app, tokenFor, MASTER_PASSWORD, conVersion } = require('./helpers');
 
 const auth = (t) => ({ Authorization: `Bearer ${t}` });
 
@@ -21,19 +21,19 @@ test('AUX_ADMIN sin permisos: 403 al crear/editar/borrar/permisos', async () => 
   const create = await request(app).post('/api/users').set(auth(t)).send(newUserPayload());
   assert.equal(create.status, 403);
 
-  const edit = await request(app).put('/api/users/2').set(auth(t)).send({ nombre: 'X' });
+  const edit = await request(app).put('/api/users/2').set(auth(t)).send(conVersion(2, { nombre: 'X' }));
   assert.equal(edit.status, 403);
 
   const pass = await request(app).put('/api/users/2/password').set(auth(t)).send({ password: 'OtraClave123' });
   assert.equal(pass.status, 403);
 
-  const active = await request(app).put('/api/users/2/active').set(auth(t));
+  const active = await request(app).put('/api/users/2/active').set(auth(t)).send(conVersion(2));
   assert.equal(active.status, 403);
 
-  const perms = await request(app).put('/api/users/2/perms').set(auth(t)).send({ perms: { Calidad: true } });
+  const perms = await request(app).put('/api/users/2/perms').set(auth(t)).send(conVersion(2, { perms: { Calidad: true } }));
   assert.equal(perms.status, 403);
 
-  const del = await request(app).delete('/api/users/2').set(auth(t));
+  const del = await request(app).delete('/api/users/2').set(auth(t)).send(conVersion(2));
   assert.equal(del.status, 403);
 });
 
@@ -50,21 +50,21 @@ test('admin maestro: puede crear, editar, cambiar password, suspender y borrar',
   assert.equal(create.status, 201);
   const id = create.body.id;
 
-  const edit = await request(app).put(`/api/users/${id}`).set(auth(t)).send({ nombre: 'Nombre Editado' });
+  const edit = await request(app).put(`/api/users/${id}`).set(auth(t)).send(conVersion(id, { nombre: 'Nombre Editado' }));
   assert.equal(edit.status, 200);
   assert.equal(edit.body.nombre, 'Nombre Editado');
 
   const pass = await request(app).put(`/api/users/${id}/password`).set(auth(t)).send({ password: 'NuevaClave456' });
   assert.equal(pass.status, 200);
 
-  const active = await request(app).put(`/api/users/${id}/active`).set(auth(t));
+  const active = await request(app).put(`/api/users/${id}/active`).set(auth(t)).send(conVersion(id));
   assert.equal(active.status, 200);
   assert.equal(active.body.active, false);
 
-  const perms = await request(app).put(`/api/users/${id}/perms`).set(auth(t)).send({ perms: { Calidad: false, Inventario: true } });
+  const perms = await request(app).put(`/api/users/${id}/perms`).set(auth(t)).send(conVersion(id, { perms: { Calidad: false, Inventario: true } }));
   assert.equal(perms.status, 200);
 
-  const del = await request(app).delete(`/api/users/${id}`).set(auth(t));
+  const del = await request(app).delete(`/api/users/${id}`).set(auth(t)).send(conVersion(id));
   assert.equal(del.status, 200);
 
   const gone = await request(app).get('/api/users').set(auth(t));
@@ -110,12 +110,12 @@ test('AUX_ADMIN con permiso crearUsuarios puede crear pero no borrar', async () 
   const canCreate = await request(app).post('/api/users').set(auth(t)).send(newUserPayload());
   assert.equal(canCreate.status, 201);
 
-  const cannotDelete = await request(app).delete(`/api/users/${canCreate.body.id}`).set(auth(t));
+  const cannotDelete = await request(app).delete(`/api/users/${canCreate.body.id}`).set(auth(t)).send(conVersion(canCreate.body.id));
   assert.equal(cannotDelete.status, 403);
 
   // limpieza
-  await request(app).delete(`/api/users/${auxId}`).set(auth(admin));
-  await request(app).delete(`/api/users/${canCreate.body.id}`).set(auth(admin));
+  await request(app).delete(`/api/users/${auxId}`).set(auth(admin)).send(conVersion(auxId));
+  await request(app).delete(`/api/users/${canCreate.body.id}`).set(auth(admin)).send(conVersion(canCreate.body.id));
 });
 
 test('GET /api/users: rol no privilegiado recibe la lista sin la matriz de permisos', async () => {
@@ -175,14 +175,14 @@ test('AUX_ADMIN con crearUsuarios NO puede crear un usuario con rol ADMIN ni AUX
 
   // Tampoco por PUT, ni a otro usuario ni a si mismo.
   const otro = await request(app).post('/api/users').set(auth(admin)).send(newUserPayload({ user: 'victima_' + Math.random().toString(36).slice(2, 7) }));
-  const escaladaOtro = await request(app).put(`/api/users/${otro.body.id}`).set(auth(t)).send({ rol: 'ADMIN' });
+  const escaladaOtro = await request(app).put(`/api/users/${otro.body.id}`).set(auth(t)).send(conVersion(otro.body.id, { rol: 'ADMIN' }));
   assert.equal(escaladaOtro.status, 403);
 
-  const autoEscalada = await request(app).put(`/api/users/${aux.body.id}`).set(auth(t)).send({ rol: 'ADMIN' });
+  const autoEscalada = await request(app).put(`/api/users/${aux.body.id}`).set(auth(t)).send(conVersion(aux.body.id, { rol: 'ADMIN' }));
   assert.equal(autoEscalada.status, 403);
 
-  await request(app).delete(`/api/users/${otro.body.id}`).set(auth(admin));
-  await request(app).delete(`/api/users/${aux.body.id}`).set(auth(admin));
+  await request(app).delete(`/api/users/${otro.body.id}`).set(auth(admin)).send(conVersion(otro.body.id));
+  await request(app).delete(`/api/users/${aux.body.id}`).set(auth(admin)).send(conVersion(aux.body.id));
 });
 
 // Nadie cambia su propio rol via PUT /users/:id -- ni siquiera un ADMIN
@@ -196,19 +196,19 @@ test('nadie puede cambiar su propio rol, ni siendo ADMIN', async () => {
   assert.equal(otroAdmin.status, 201);
   const t = await tokenFor(otroAdmin.body.user, 'OtroAdmin123');
 
-  const autoRol = await request(app).put(`/api/users/${otroAdmin.body.id}`).set(auth(t)).send({ rol: 'CALIDAD' });
+  const autoRol = await request(app).put(`/api/users/${otroAdmin.body.id}`).set(auth(t)).send(conVersion(otroAdmin.body.id, { rol: 'CALIDAD' }));
   assert.equal(autoRol.status, 403);
 
   // Pero SI puede editar otros campos de si mismo (nombre), y editar el rol de OTRO usuario.
-  const autoNombre = await request(app).put(`/api/users/${otroAdmin.body.id}`).set(auth(t)).send({ nombre: 'Nombre Propio Editado' });
+  const autoNombre = await request(app).put(`/api/users/${otroAdmin.body.id}`).set(auth(t)).send(conVersion(otroAdmin.body.id, { nombre: 'Nombre Propio Editado' }));
   assert.equal(autoNombre.status, 200);
 
   const otro = await request(app).post('/api/users').set(auth(admin)).send(newUserPayload({ user: 'terceroparaadmin_' + Math.random().toString(36).slice(2, 7) }));
-  const editaOtro = await request(app).put(`/api/users/${otro.body.id}`).set(auth(t)).send({ rol: 'SUPERVISOR' });
+  const editaOtro = await request(app).put(`/api/users/${otro.body.id}`).set(auth(t)).send(conVersion(otro.body.id, { rol: 'SUPERVISOR' }));
   assert.equal(editaOtro.status, 200);
 
-  await request(app).delete(`/api/users/${otro.body.id}`).set(auth(admin));
-  await request(app).delete(`/api/users/${otroAdmin.body.id}`).set(auth(admin));
+  await request(app).delete(`/api/users/${otro.body.id}`).set(auth(admin)).send(conVersion(otro.body.id));
+  await request(app).delete(`/api/users/${otroAdmin.body.id}`).set(auth(admin)).send(conVersion(otroAdmin.body.id));
 });
 
 // Fase 102 (escalada de privilegios, hallazgo real): PUT /users/:id/password
@@ -253,9 +253,9 @@ test('AUX_ADMIN con cambiarPassword NO puede resetear la contrasena de un ADMIN/
   const okNormal = await request(app).put(`/api/users/${victimaNormal.body.id}/password`).set(auth(t)).send({ password: 'NuevaClaveNormal123' });
   assert.equal(okNormal.status, 200);
 
-  await request(app).delete(`/api/users/${victimaNormal.body.id}`).set(auth(admin));
-  await request(app).delete(`/api/users/${auxResetter.body.id}`).set(auth(admin));
-  await request(app).delete(`/api/users/${victimaAdmin.body.id}`).set(auth(admin));
+  await request(app).delete(`/api/users/${victimaNormal.body.id}`).set(auth(admin)).send(conVersion(victimaNormal.body.id));
+  await request(app).delete(`/api/users/${auxResetter.body.id}`).set(auth(admin)).send(conVersion(auxResetter.body.id));
+  await request(app).delete(`/api/users/${victimaAdmin.body.id}`).set(auth(admin)).send(conVersion(victimaAdmin.body.id));
 });
 
 // Fase 102 (escalada de privilegios, hallazgo real): ni PUT /users/:id/perms
@@ -285,21 +285,21 @@ test('nadie puede cambiar sus propios permisos, ni por PUT /users/:id/perms ni p
   const porRutaPerms = await request(app)
     .put(`/api/users/${auxGestor.body.id}/perms`)
     .set(auth(t))
-    .send({ perms: { gestionPermisos: true, editarUsuarios: true, crearUsuarios: true, eliminarUsuarios: true } });
+    .send(conVersion(auxGestor.body.id, { perms: { gestionPermisos: true, editarUsuarios: true, crearUsuarios: true, eliminarUsuarios: true } }));
   assert.equal(porRutaPerms.status, 403);
 
   const porRutaUsers = await request(app)
     .put(`/api/users/${auxGestor.body.id}`)
     .set(auth(t))
-    .send({ perms: { gestionPermisos: true, editarUsuarios: true, crearUsuarios: true, eliminarUsuarios: true } });
+    .send(conVersion(auxGestor.body.id, { perms: { gestionPermisos: true, editarUsuarios: true, crearUsuarios: true, eliminarUsuarios: true } }));
   assert.equal(porRutaUsers.status, 403);
 
   // Pero SI puede seguir otorgando permisos a OTRO usuario (ese es el uso
   // legitimo de gestionPermisos).
   const otro = await request(app).post('/api/users').set(auth(admin)).send(newUserPayload({ user: 'terceroparapermisos_' + Math.random().toString(36).slice(2, 7) }));
-  const okOtro = await request(app).put(`/api/users/${otro.body.id}/perms`).set(auth(t)).send({ perms: { Calidad: true } });
+  const okOtro = await request(app).put(`/api/users/${otro.body.id}/perms`).set(auth(t)).send(conVersion(otro.body.id, { perms: { Calidad: true } }));
   assert.equal(okOtro.status, 200);
 
-  await request(app).delete(`/api/users/${otro.body.id}`).set(auth(admin));
-  await request(app).delete(`/api/users/${auxGestor.body.id}`).set(auth(admin));
+  await request(app).delete(`/api/users/${otro.body.id}`).set(auth(admin)).send(conVersion(otro.body.id));
+  await request(app).delete(`/api/users/${auxGestor.body.id}`).set(auth(admin)).send(conVersion(auxGestor.body.id));
 });

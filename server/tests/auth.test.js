@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { request, app, login, MASTER_PASSWORD } = require('./helpers');
+const { request, app, login, MASTER_PASSWORD, conVersion } = require('./helpers');
 
 test('admin maestro: login correcto devuelve token', async () => {
   const res = await login('admin', MASTER_PASSWORD);
@@ -83,7 +83,7 @@ test('usuario suspendido no puede iniciar sesion -> 401 generico', async () => {
 
   const susp = await request(app)
     .put(`/api/users/${target.id}/active`)
-    .set('Authorization', `Bearer ${adminToken}`);
+    .set('Authorization', `Bearer ${adminToken}`).send(conVersion(target.id));
   assert.equal(susp.status, 200);
   assert.equal(susp.body.active, false);
 
@@ -92,7 +92,7 @@ test('usuario suspendido no puede iniciar sesion -> 401 generico', async () => {
   assert.equal(res.body.error, 'Usuario o contraseña incorrectos');
 
   // reactivar para no afectar otras pruebas del mismo archivo
-  await request(app).put(`/api/users/${target.id}/active`).set('Authorization', `Bearer ${adminToken}`);
+  await request(app).put(`/api/users/${target.id}/active`).set('Authorization', `Bearer ${adminToken}`).send(conVersion(target.id));
 });
 
 test('endpoint protegido sin token -> 401', async () => {

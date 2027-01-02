@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const bcrypt = require('bcryptjs');
-const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const { request, app, db, tokenFor, MASTER_PASSWORD, conVersion } = require('./helpers');
 
 const H = (t) => ({ Authorization: 'Bearer ' + t });
 const CLAVE = 'Clave#2026x';
@@ -58,30 +58,30 @@ test('no da permisos de módulo que él no tiene (Gerencia, Inventario, cargarDa
     const r = await request(app).post('/api/users').set(H(aux)).send(nuevo('s2_x' + Object.keys(extra)[0].toLowerCase(), 'CALIDAD', { Calidad: true, ...extra }));
     assert.equal(r.status, 403, JSON.stringify(extra));
   }
-  const p = await request(app).put('/api/users/' + idCalidad + '/perms').set(H(aux)).send({ perms: { Calidad: true, campana_ORLANT: true, Inventario: true } });
+  const p = await request(app).put('/api/users/' + idCalidad + '/perms').set(H(aux)).send(conVersion(idCalidad, { perms: { Calidad: true, campana_ORLANT: true, Inventario: true } }));
   assert.equal(p.status, 403);
-  const e = await request(app).put('/api/users/' + idCalidad).set(H(aux)).send({ perms: { Calidad: true, campana_ORLANT: true, Gerencia: true } });
+  const e = await request(app).put('/api/users/' + idCalidad).set(H(aux)).send(conVersion(idCalidad, { perms: { Calidad: true, campana_ORLANT: true, Gerencia: true } }));
   assert.equal(e.status, 403);
 });
 
 test('no cambia el rol de un usuario a uno que no tiene delegado', async () => {
-  const r = await request(app).put('/api/users/' + idCalidad).set(H(aux)).send({ rol: 'SISTEMAS' });
+  const r = await request(app).put('/api/users/' + idCalidad).set(H(aux)).send(conVersion(idCalidad, { rol: 'SISTEMAS' }));
   assert.equal(r.status, 403);
   assert.equal(db.prepare('SELECT rol FROM users WHERE id = ?').get(idCalidad).rol, 'CALIDAD');
 });
 
 test('no toca usuarios de un rol que no tiene delegado (contraseña, permisos, suspender, borrar)', async () => {
   assert.equal((await request(app).put('/api/users/' + idGh + '/password').set(H(aux)).send({ password: 'Nueva#Clave2026' })).status, 403);
-  assert.equal((await request(app).put('/api/users/' + idGh + '/perms').set(H(aux)).send({ perms: { GestionHumana: true } })).status, 403);
-  assert.equal((await request(app).put('/api/users/' + idGh + '/active').set(H(aux))).status, 403);
-  assert.equal((await request(app).delete('/api/users/' + idGh).set(H(aux))).status, 403);
+  assert.equal((await request(app).put('/api/users/' + idGh + '/perms').set(H(aux)).send(conVersion(idGh, { perms: { GestionHumana: true } }))).status, 403);
+  assert.equal((await request(app).put('/api/users/' + idGh + '/active').set(H(aux)).send(conVersion(idGh))).status, 403);
+  assert.equal((await request(app).delete('/api/users/' + idGh).set(H(aux)).send(conVersion(idGh))).status, 403);
   assert.equal(db.prepare('SELECT active FROM users WHERE id = ?').get(idGh).active, 1);
 });
 
 test('quitar permisos y editar sin tocarlos sigue funcionando', async () => {
-  const r = await request(app).put('/api/users/' + idCalidad + '/perms').set(H(aux)).send({ perms: { Calidad: true, campana_ORLANT: false } });
+  const r = await request(app).put('/api/users/' + idCalidad + '/perms').set(H(aux)).send(conVersion(idCalidad, { perms: { Calidad: true, campana_ORLANT: false } }));
   assert.equal(r.status, 200, JSON.stringify(r.body));
-  const e = await request(app).put('/api/users/' + idCalidad).set(H(aux)).send({ nombre: 'Prueba renombrada' });
+  const e = await request(app).put('/api/users/' + idCalidad).set(H(aux)).send(conVersion(idCalidad, { nombre: 'Prueba renombrada' }));
   assert.equal(e.status, 200, JSON.stringify(e.body));
 });
 

@@ -58,6 +58,7 @@ setEnvDefault('LOGIN_RATE_LIMIT_MAX', '1000000');
 
 const { createApp } = require('../server');
 const db = require('../db');
+const { versionCuenta } = require('../cuentas-version');
 const { seedUsers } = require('../scripts/seed-demo-lib/users');
 
 const app = createApp();
@@ -763,8 +764,8 @@ test('Fase 118 2A / Fase 102 escalada #3: gestionPermisos NO permite auto-otorga
   // El seed no da gestionPermisos a nadie por defecto -- se lo damos a AUX_ADMIN
   // solo para esta prueba puntual (via admin), que es exactamente el escenario
   // original: "un actor CON gestionPermisos se autoedita".
-  const auxRow = db.prepare("SELECT id FROM users WHERE rol = 'AUX_ADMIN'").get();
-  const dar = await request(app).put(`/api/users/${auxRow.id}/perms`).set(auth('ADMIN')).send({ perms: { gestionPermisos: true, crearUsuarios: true, editarUsuarios: true, cambiarPassword: true, suspenderUsuarios: false, eliminarUsuarios: false } });
+  const auxRow = db.prepare("SELECT * FROM users WHERE rol = 'AUX_ADMIN'").get();
+  const dar = await request(app).put(`/api/users/${auxRow.id}/perms`).set(auth('ADMIN')).send({ version: versionCuenta(auxRow), perms: { gestionPermisos: true, crearUsuarios: true, editarUsuarios: true, cambiarPassword: true, suspenderUsuarios: false, eliminarUsuarios: false } });
   assert.equal(dar.status, 200, JSON.stringify(dar.body));
   const reLogin = await request(app).post('/api/auth/login').send({ user: 'demo_aux_admin', password: 'Demo#AUX_ADMIN2026' });
   assert.equal(reLogin.status, 200);
