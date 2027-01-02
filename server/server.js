@@ -609,6 +609,9 @@ function start() {
   // el MOBILIZE real y las replicas de ORLANT y Aurora, cada uno con su interruptor en SSM (apagado por defecto).
   const wolkvoxAuto = config.isTest ? null : require('./wolkvox-auto').iniciar(db, { logEvent: require('./routes/shared').logEvent });
 
+  // 31/12/2026: los avisos de Soporte por correo (soporte-correo.js). Apagados mientras no exista SOPORTE_CORREO_ACTIVO=1 en SSM.
+  const correoSoporte = config.isTest ? null : require('./soporte-correo').iniciar(db, { logEvent: require('./routes/shared').logEvent });
+
   // S8: relee cada minuto el interruptor de la CSP estricta (CSP_ESTRICTA en SSM).
   const vigiaCsp = config.isTest ? null : cspModo.vigilar();
 
@@ -619,6 +622,7 @@ function start() {
     cancelarPrecalentado();
     if (wolkvoxAuto) wolkvoxAuto.detener();
     if (vigiaCsp) vigiaCsp.detener();
+    if (correoSoporte) correoSoporte.detener();
     console.log(`\n[shutdown] Recibido ${signal}. Cerrando ordenadamente...`);
 
     const guard = setTimeout(() => {

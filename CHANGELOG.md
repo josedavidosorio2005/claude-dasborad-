@@ -7,6 +7,14 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.455.0 — 31/12/2026
+
+- **Soporte, aviso por correo a Sistemas (listo, pero apagado):** SinCo ya puede avisarle a Sistemas por correo cuando llega una solicitud. Todavía no sale ninguno: falta configurar el servicio de envío y encenderlo. Quien la pidió ve los cambios dentro de SinCo, como siempre.
+- **Qué lleva:** el número, el tipo de falla, la prioridad y el enlace a SinCo. Nunca lo que escribió la persona, la foto ni datos de clientes.
+- **Si el correo falla,** la solicitud queda guardada igual y la campana sigue sonando.
+
+
+
 ## 1.453.3 — 02/01/2027
 
 - **Usuarios: dos administradores ya no se pisan.** Si otra persona cambió la cuenta mientras la tenías abierta, al guardar no se guarda nada. SinCo te dice quién la cambió, a qué hora, qué cambió y qué habías escrito tú.

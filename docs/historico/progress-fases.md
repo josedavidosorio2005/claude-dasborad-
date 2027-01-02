@@ -29749,3 +29749,16 @@ Pedido del usuario (punto 55): si la cuenta cambió desde que el administrador l
 - **Migración `users_cambiada_v1`:** agrega dos columnas vacías a `users` (`cambiada_at`, `cambiada_por`). No toca ninguna cuenta.
 - **Pruebas:** `usuarios-dos-administradores-2ene.test.js` (17) y las que editan cuentas, con la versión. Revisado con dos navegadores a la vez a 375, 768 y 1440, con fondo claro y oscuro.
 - **Se revierte** con un PR que deshaga el merge; las dos columnas pueden quedarse.
+
+## 31/12/2026: Soporte, aviso por correo a Sistemas con Amazon SES, apagado (v1.455.0)
+
+Pedido del usuario: el código que arma y envía el aviso, apagado por defecto y probado con un envío simulado, sin tocar AWS ni enviar ningún correo real.
+
+- **A quién:** solo a Sistemas y solo cuando se crea una solicitud. La primera versión también le avisaba a quien la pidió, con el correo de su ficha de Talento humano. El usuario decidió el mismo día que ese correo no se usa: se quitó antes de publicar, y la persona ve los cambios dentro de SinCo.
+- **Qué lleva:** número, falla, prioridad y enlace. Todo sale de listas cerradas; ni la descripción ni quién la pidió se leen al armarlo.
+- **Si falla:** la solicitud ya está guardada. El error queda en la lista y en el Historial, con un código y sin la dirección. Tampoco se cae si no se puede anotar el aviso.
+- **Que no salga dos veces:** un aviso por solicitud, marcado antes de enviarlo y sin los reintentos de la librería. Un corte a mitad, un error 500 o un reinicio lo dejan «INCIERTO», y no se repite. Solo se reintenta un límite (429) o no haberse podido conectar.
+- **Apagado:** sin los tres parámetros de SSM no anota nada, así que al encenderlo no salen avisos viejos. Se leen cada minuto. Si SSM no responde, espera.
+- **Dependencia nueva:** `@aws-sdk/client-sesv2`, en la misma versión que las otras de AWS; las demás no se movieron.
+- **Tabla nueva:** `soporte_correos`, sin direcciones ni textos. No vacía la caché de los tableros.
+- **Prueba:** `soporte-correo-31dic.test.js` (11), con el cliente de SES de verdad y su salida a internet cambiada por una función. En pruebas, el cliente real no se puede crear. **Se revierte** con un PR que deshaga el merge; la tabla puede quedarse.

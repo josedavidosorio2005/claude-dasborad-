@@ -123,7 +123,7 @@ Pueden estar superadas por lo que se hizo después. **Recomendación:** pasarle 
 | 12 | **Molano:** está apagado. El 18/12, el día de la prueba, no hubo llamadas | Elegir un día con llamadas y dar el OK a 2 consultas |
 | 38 | **ORLANT, Calidad:** 30 monitoreos de personas sin usuario de asesor | Si siguen en la campaña, crear el usuario y enlazarlos. Si no, dejarlo |
 | 72 | **Recargar con F5 pide la contraseña.** «Recargar ahora» ya conserva la sesión (v1.453.1, 31/12); F5 no, a propósito | Dejarlo así. En un computador compartido, quien recargue para salir dejaría su sesión abierta. Además habría que tener un pase listo todo el tiempo, porque el navegador no distingue bien entre recargar y cerrar la pestaña |
-| 73 | **Soporte a Sistemas, avisos por correo:** hoy SinCo no puede enviar correos | El plan, el costo y lo que haría el usuario están en [`plan-correo-soporte.md`](plan-correo-soporte.md) |
+| 73 | **Soporte a Sistemas, avisos por correo:** el código está hecho y apagado (v1.455.0); falta la parte de AWS, que la hace el usuario. Va solo a Sistemas y solo al crear la solicitud | El plan, el costo y lo que haría el usuario están en [`plan-correo-soporte.md`](plan-correo-soporte.md) |
 
 ### Con fecha
 

@@ -14,6 +14,7 @@ const T = require('./tickets');
 const EMPLEADOS = require('./empleados');
 const { paraTalentoHumano } = require('./inv-vinculo');
 const { personaDe } = require('./inv-enlace');
+const CORREO = require('./soporte-correo'); // 31/12/2026: el aviso por correo a Sistemas (apagado por defecto)
 const L = require('../public/js/tickets-soporte-logic.js');
 
 const REPETIDO_MIN = 10;
@@ -116,8 +117,10 @@ function equiposDe(db, actor) {
 // ── Escribir ──
 function anotar(db, id, tipo, actor, ahora, d) {
   const x = d || {};
-  return db.prepare('INSERT INTO tickets_soporte_eventos (ticketId, tipo, antes, despues, motivo, paraSistemas, autorClave, autorNombre, createdAt) VALUES (?,?,?,?,?,?,?,?,?)')
+  const ev = db.prepare('INSERT INTO tickets_soporte_eventos (ticketId, tipo, antes, despues, motivo, paraSistemas, autorClave, autorNombre, createdAt) VALUES (?,?,?,?,?,?,?,?,?)')
     .run(id, tipo, x.antes || null, x.despues || null, x.motivo || null, x.paraSistemas ? 1 : 0, clave(actor), nombre(actor), ahora).lastInsertRowid;
+  CORREO.encolar(db, { id: ev, ticketId: id, tipo }, ahora);
+  return ev;
 }
 // La fila de `tickets` lleva su propio estado, de solo tres: queda el que más se parece.
 const _ESTADO_TICKET = { NUEVO: 'NUEVO', EN_PROCESO: 'EN_REVISION', ESPERANDO: 'EN_REVISION', RESUELTO: 'RESUELTO', CERRADO: 'RESUELTO' };

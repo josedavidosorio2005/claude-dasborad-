@@ -8,8 +8,10 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.453.3` (ver `server/package.json`, expuesta en
+- **Versión**: `1.455.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **Soporte, aviso por correo a Sistemas, APAGADO (v1.455.0, 31/12; pedido del usuario):** `server/soporte-correo.js`, con Amazon SES. Cada solicitud nueva se anota en `soporte_correos` (`encolar`, dentro de `anotar` de `tickets-soporte.js`; nunca lanza) y `procesar` lo envía aparte, cada minuto. **Solo a Sistemas y solo al crear:** la persona ve los cambios en SinCo y el
+  correo de su ficha de Talento humano no se usa (decisión del usuario, 31/12). Se marca antes de enviar y lo dudoso no se repite. Solo enciende con `SOPORTE_CORREO_ACTIVO=1`, `SOPORTE_CORREO_REMITENTE` y `SOPORTE_CORREO_SISTEMAS` en SSM, que pone el usuario. Pasos: `docs/plan-correo-soporte.md`. Prueba: `soporte-correo-31dic.test.js`.
 - **Usuarios, dos administradores a la vez (v1.453.3, 02/01; pedido del usuario, punto 55):** cada cuenta sale de `GET /users` con su `version` (`server/cuentas-version.js`): cuándo la cambió un administrador por última vez y una huella de lo que se ve de
   ella. Editar, cambiar permisos, suspender y eliminar exigen devolverla: si ya no es la misma, 409 con quién, cuándo y la cuenta actual; si no llega (página de antes), 428. Con contraseña nueva se vuelve a mirar después de cifrarla. Lo que hace la propia
   persona (entrar, cambiar su clave) no cuenta. Migración `users_cambiada_v1`: agrega `cambiada_at` y `cambiada_por`, vacías. En la ventana, `muMostrarChoque` y `muCargarActual` (`users.js`); los interruptores de Permisos van en fila (`persistPerms`). Al abrir una
@@ -1728,3 +1730,4 @@ mismo orden):
 - Tickets, Soporte: tablero de Sistemas por mes y por falla, y fallas más exactas (v1.453.0, 2026-12-31).
 - «Recargar ahora» conserva la sesión, con su misma hora de vencimiento (v1.453.1, 2026-12-31).
 - MOBILIZE: un mes que empieza sin llamadas ya no sale como falla en Cargar datos (v1.453.2, 2026-12-31).
+- Tickets, Soporte: aviso por correo a Sistemas con Amazon SES, apagado (v1.455.0, 2026-12-31).
