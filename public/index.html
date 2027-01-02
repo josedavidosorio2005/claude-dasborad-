@@ -832,6 +832,8 @@
 <div class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-user-title" id="modal-user">
   <div class="modal">
     <h3 id="modal-user-title">Crear Usuario</h3>
+    <!-- 2/1/2027: otra persona cambió la cuenta mientras estaba abierta (users.js, muMostrarChoque). -->
+    <div class="mu-aviso" id="mu-aviso" role="alert" tabindex="-1" hidden></div>
     <input type="hidden" id="mu-id">
     <input type="hidden" id="mu-mode"> <!-- create | edit -->
     <div class="form-row">
@@ -2528,6 +2530,7 @@
 <script src="js/toast-logic.js"></script>
 <script src="js/ui-core.js"></script>
 <script src="js/usuarios-filtro-logic.js"></script>
+<script src="js/usuarios-version-logic.js"></script>
 <script src="js/usuario-regla-logic.js"></script>
 <script src="js/users.js"></script>
 <script src="js/roles-perms.js"></script>

@@ -140,6 +140,7 @@ function _usersPintarOpcionesFiltro(lista, selRol, selCamp){
 // USER MODAL (create + edit unified)
 // ═══════════════════════════════════════════════════════════
 function openCreateModal(){
+  _muVista=null; _muChoque=null; muAviso('');
   document.getElementById('modal-user-title').textContent='Crear Nuevo Usuario';
   document.getElementById('mu-mode').value='create';
   document.getElementById('mu-id').value='';
@@ -154,8 +155,80 @@ function openCreateModal(){
   onRolChange();
 }
 
+// ── Dos administradores con la misma cuenta abierta (2/1/2027, punto 55) ──
+// El servidor no guarda sobre una cuenta que ya no es la que se vio (server/cuentas-version.js). _muVista es la cuenta como estaba al abrir la
+// ventana: con su `version` se guarda, y contra ella se ve qué cambió la otra persona y qué había escrito esta.
+var _muVista=null, _muChoque=null, _muTocada=false;
+['input','click'].forEach(function(ev){ // ya escribió o marcó algo en la ventana
+  document.getElementById('modal-user').addEventListener(ev,function(e){ if(ev==='input' || (e.target.closest && e.target.closest('.marcar-todo'))) _muTocada=true; });
+});
+function _usersNombres(){ // los nombres de los permisos, como salen en las casillas
+  var n={roles:RL};
+  DASH_MODULES.forEach(function(m){n[m.key]='Módulo '+m.label;});
+  ADMIN_ACTIONS.forEach(function(a){n[a.key]=a.label;});
+  REGULAR_ROLES.forEach(function(r){n['role_'+r.key]=r.label;});
+  CENTRO_MODULOS_PERMISO.forEach(function(m){n['cargar_'+m.id]=m.nombre;});
+  (_usersPlantillas||[]).forEach(function(p){n['plantilla_'+(p.familiaId||p.id)]=usersPlantillaEtiqueta(p);});
+  return n;
+}
+function muAviso(html){
+  var el=document.getElementById('mu-aviso'); if(!el) return;
+  el.innerHTML=html||''; el.hidden=!html;
+  if(!html) return;
+  var caja=el.closest('.modal'); if(caja) caja.scrollTop=0;
+  el.focus({preventScroll:true});
+}
+// La lista pudo cargarse hace horas. Al abrir la ventana se pide la cuenta como está en ese momento; si había cambiado y todavía no se ha escrito nada,
+// la ventana se pone al día sola. Si ya se escribió algo no se toca: el servidor avisa al guardar.
+async function muPonerAlDia(id){
+  var vista=_muVista, r;
+  try{ r=(await apiRequest('GET','/users?id='+id)) || []; }catch(e){ return; }
+  if(_muVista!==vista || _muTocada || !document.getElementById('modal-user').classList.contains('show')) return;
+  if(!r.length){ muAviso('<p class="mu-aviso-titulo">'+esc(usersPonerAlDia({status:404}, id))+'</p>'); return; }
+  if(r[0].version===vista.version) return;
+  usersPonerAlDia({status:409, data:{actual:r[0]}}, id);
+  openEditModal(id);
+}
+// La cuenta cambió: no se guardó nada y la ventana sigue como estaba. Se dice quién y cuándo, qué cambió y qué había escrito esta persona.
+function muMostrarChoque(d, escrito){
+  var nombres=_usersNombres(), mio=usuariosDiferencias(_muVista, Object.assign({}, _muVista, escrito), nombres);
+  if(escrito.password){ mio.notas=[['Contraseña','la que escribiste sigue en su casilla']]; mio.hay=true; }
+  _muChoque={ actual:d.actual, mio:mio };
+  muAviso('<p class="mu-aviso-titulo">'+esc(d.error)+'</p>'+
+    usuariosDiferenciasHtml('Lo que cambió', usuariosDiferencias(_muVista, d.actual, nombres), ['Ahora tiene','Ya no tiene'], 'Un dato que no se ve en esta ventana, como la contraseña.', esc)+
+    usuariosDiferenciasHtml('Lo que tú escribiste', mio, ['Marcaste','Quitaste'], 'Nada: la cuenta seguía como la abriste.', esc)+
+    '<button type="button" class="btn-sm btn-edit" data-onclick="muCargarActual()">Cargar la versión actual</button>');
+}
+// La ventana pasa a la cuenta como está ahora, y lo que había escrito queda a la vista para volver a ponerlo.
+function muCargarActual(){
+  if(!_muChoque) return;
+  var c=_muChoque, pass=document.getElementById('mu-pass').value;
+  openEditModal(c.actual.id);
+  _muTocada=true; // con el aviso puesto, la ventana no se vuelve a llenar sola
+  document.getElementById('mu-pass').value=pass;
+  muAviso('<p class="mu-aviso-titulo">Ya ves la cuenta como está ahora.</p>'+
+    usuariosDiferenciasHtml('Lo que habías escrito', c.mio, ['Habías marcado','Habías quitado'], 'Nada: puedes cerrar la ventana.', esc)+
+    (c.mio.hay?'<p>Si todavía hace falta, vuelve a ponerlo y guarda.</p>':''));
+}
+// Respuesta a un cambio que no se guardó porque la cuenta ya no es la que se veía, o ya no existe: la lista queda con lo que hay ahora.
+// Devuelve qué decir, o null si fue otro error.
+function usersPonerAlDia(e, id){
+  var texto=null;
+  if(e.status===409 && e.data && e.data.actual){
+    var a=e.data.actual; ensurePerms(a);
+    users=users.map(function(x){return x.id===a.id?a:x;}); texto=e.message;
+  } else if(e.status===404){
+    users=users.filter(function(x){return x.id!==id;}); texto='Esa cuenta ya no existe: otra persona la eliminó. No se guardó nada.';
+  } else return null;
+  renderUsers(document.getElementById('user-search').value); renderRoles();
+  if(currentRole==='AUX_ADMIN') renderAuxPerms(document.getElementById('aux-user-search').value);
+  else if(currentRole) renderPermTable(currentRole,document.getElementById('perm-user-search').value);
+  return texto;
+}
+
 function openEditModal(id){
   var u=users.find(function(x){return x.id===id;}); if(!u) return;
+  _muVista=JSON.parse(JSON.stringify(u)); _muChoque=null; _muTocada=false; muAviso('');
   document.getElementById('modal-user-title').textContent='Editar Usuario';
   document.getElementById('mu-mode').value='edit';
   document.getElementById('mu-id').value=id;
@@ -192,6 +265,7 @@ function openEditModal(id){
   syncMallaSolo(u.rol, u.perms); // 16/12
   syncMallaSistemas(u.rol, u.perms); // 22/12
   document.getElementById('modal-user').classList.add('show');
+  muPonerAlDia(id); // 2/1/2027
 }
 
 function syncRolDescripcion(rol){ // Fase 253
@@ -483,7 +557,7 @@ async function saveUserModal(){
     if(!isFullAdmin()&&!can('editarUsuarios')){showToast('Sin permiso');return;}
     var id=parseInt(document.getElementById('mu-id').value);
     var u=users.find(function(x){return x.id===id;}); if(!u) return;
-    var prevRol=u.rol;
+    var vista=(_muVista && _muVista.id===id)?_muVista:u, prevRol=u.rol;
     var newPerms = (prevRol!==rol) ? buildPerms(rol,null,null) : Object.assign({},u.perms);
     if(eligeClientes(rol)){ // 25/11
       var cc=getClientChecks();
@@ -502,7 +576,7 @@ async function saveUserModal(){
     aplicarMallaSolo(newPerms, rol); // 16/12
     aplicarMallaSistemas(newPerms, rol); // 22/12
     aplicarClientesSistemas(newPerms, rol); // 24/12
-    payload={ nombre:nombre, user:user, rol:rol, perms:newPerms }; // Fase 239: sin "var" repetido (ESLint no-redeclare)
+    payload={ nombre:nombre, user:user, rol:rol, perms:newPerms, version:vista.version }; // Fase 239: sin "var" repetido (ESLint no-redeclare)
     if(pass) payload.password=pass;
     if(rol==='ASESOR') payload.asesorCampana=document.getElementById('mu-asesor-campana').value;
     var btnE=document.querySelector('#modal-user .btn-primary');
@@ -514,7 +588,12 @@ async function saveUserModal(){
       closeUserModal();
       renderUsers(document.getElementById('user-search').value); renderRoles();
       showToast('Usuario actualizado');
-    }catch(e){ showToast(e.message, 'error'); }
+    }catch(e){
+      var dice=usersPonerAlDia(e, id); // 2/1/2027: otra persona la cambió o la eliminó
+      if(!dice){ showToast(e.message, 'error'); return; }
+      if(e.data && e.data.actual) muMostrarChoque(e.data, payload);
+      else muAviso('<p class="mu-aviso-titulo">'+esc(dice)+'</p>');
+    }
   }
 }
 
@@ -556,7 +635,8 @@ async function savePass(){
   if(np!==cp){showToast('Las contrasenas no coinciden');return;}
   var btnP=document.querySelector('#modal-pass .btn-primary');
   try{
-    await withButtonLoading(btnP,'Cambiando...',function(){ return apiRequest('PUT','/users/'+id+'/password',{password:np}); });
+    var r=await withButtonLoading(btnP,'Cambiando...',function(){ return apiRequest('PUT','/users/'+id+'/password',{password:np}); });
+    var u=users.find(function(x){return x.id===id;}); if(u && r) u.version=r.version; // este cambio es propio: no debe avisar después
     closeModal('modal-pass');
     showToast('Contraseña actualizada');
   }catch(e){ showToast(e.message, 'error'); }
@@ -566,25 +646,29 @@ async function toggleActive(id){
   if(!isFullAdmin()&&!can('suspenderUsuarios')){showToast('Sin permiso');return;}
   var u=users.find(function(x){return x.id===id;}); if(!u) return;
   try{
-    var res = await apiRequest('PUT','/users/'+id+'/active',{});
-    u.active = res.active;
+    var res = await apiRequest('PUT','/users/'+id+'/active',{version:u.version});
+    u.active = res.active; u.version = res.version;
     renderUsers(document.getElementById('user-search').value); renderRoles();
     if(currentRole) renderPermTable(currentRole,document.getElementById('perm-user-search').value);
     showToast(u.active?'Usuario activado':'Usuario suspendido');
-  }catch(e){ showToast(e.message, 'error'); }
+  }catch(e){ showToast(usersPonerAlDia(e, id)||e.message, 'error'); }
 }
 
 async function confirmDelete(){
   if(!isFullAdmin()&&!can('eliminarUsuarios')){showToast('Sin permiso');return;}
   var id=parseInt(document.getElementById('delete-id').value);
-  var btnD=document.querySelector('#modal-delete .btn-primary');
+  var btnD=document.querySelector('#modal-delete .btn-primary'), cuenta=users.find(function(x){return x.id===id;})||{};
   try{
-    await withButtonLoading(btnD,'Eliminando...',function(){ return apiRequest('DELETE','/users/'+id); });
+    await withButtonLoading(btnD,'Eliminando...',function(){ return apiRequest('DELETE','/users/'+id,{version:cuenta.version}); });
     users=users.filter(function(x){return x.id!==id;});
     closeModal('modal-delete');
     renderUsers(document.getElementById('user-search').value); renderRoles();
     showToast('Usuario eliminado');
-  }catch(e){ showToast(e.message, 'error'); }
+  }catch(e){
+    var dice=usersPonerAlDia(e, id);
+    if(dice) closeModal('modal-delete');
+    showToast(dice||e.message, 'error');
+  }
 }
 
 // ═══════════════════════════════════════════════════════════
