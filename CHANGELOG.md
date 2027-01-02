@@ -7,6 +7,15 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.453.3 — 02/01/2027
+
+- **Usuarios: dos administradores ya no se pisan.** Si otra persona cambió la cuenta mientras la tenías abierta, al guardar no se guarda nada. SinCo te dice quién la cambió, a qué hora, qué cambió y qué habías escrito tú.
+- **«Cargar la versión actual»** trae la cuenta como está ahora y deja a la vista lo que habías escrito, para que lo vuelvas a poner si hace falta.
+- **La regla es la misma al suspender, al eliminar y en Permisos.** Antes, si dos personas suspendían la misma cuenta a la vez, la segunda la volvía a activar.
+- **Al abrir una cuenta se ve como está en ese momento,** aunque la lista lleve horas abierta.
+
+
+
 ## 1.453.2 — 31/12/2026
 
 - **Cargar datos, MOBILIZE:** cuando un mes empieza en festivo o fin de semana, los primeros días podía decir «la última consulta falló» sin que nada fallara: el mes todavía no tenía llamadas. Ahora dice que ese mes todavía no tiene datos.
