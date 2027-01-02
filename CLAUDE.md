@@ -631,6 +631,12 @@ asumir en qué quedó una fase anterior.
   **Hecho el 21/12/2026:** la red respondió bien y el «Probar» ya se gastó (1 consulta, sin guardar nada). **Código de la carga listo y APAGADO
   (v1.394.0):** `molano_real`, con las reglas de Infondo y Bivett y solo la skill 4054 «linea entrada» (`flujo,cdr`). Sus dos colas de WhatsApp
   (4044 y 4371) quedan fuera; agregarlas = autorización nueva por escrito.
+- **La sesión nunca se guarda en el navegador** (decisión del usuario,
+  31/12/2026, v1.453.1; hay computadores compartidos): vive en la memoria de
+  la página. Cerrar sesión, cerrar la pestaña, F5 o que se venza piden la
+  contraseña. Solo «Recargar ahora» la conserva, con un pase de un solo uso
+  de 30 segundos (`server/pase-recarga.js`) y su misma hora de vencimiento:
+  no la alarga ni la renueva. Cubrir F5 necesita OK del usuario.
 - Nada de pruebas agresivas contra producción (sin límite de tasa, sin
   volumen alto, sin tocar datos que no sean los explícitamente
   autorizados). No destapar pestañas ocultas a mano, no tocar datos de

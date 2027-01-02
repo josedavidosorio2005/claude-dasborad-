@@ -141,6 +141,13 @@ function llamadasEnRango(db, dest, desde, hasta) {
 function _textoSinContestadas(dia) {
   return 'día ' + String(dia).slice(8, 10) + ' sin llamadas ni WhatsApp contestados (festivo o sin atención): Wolkvox respondió 404, sin cambios';
 }
+// 31/12/2026 (OK del usuario): el MOBILIZE real pide el mes entero. Mientras el mes en curso no tenga ninguna llamada (empieza en festivo o fin de semana), Wolkvox puede
+// responder 404 a los reportes de ese mes, y Cargar datos decía «la última consulta falló» sin que nada fallara. `mesSinDatos` lo pone correrReal: el Flujo de ESTA MISMA
+// corrida acaba de traer ese mes bien y en cero, con la misma clave y la misma conexión. Solo cambia el 404 de ese mes: la clave, la conexión, el límite, otro error, un mes
+// cerrado o un mes que ya tiene llamadas siguen saliendo como falla. No se pierde nada: la siguiente corrida vuelve a pedir el mes completo.
+const _aunSinDatos = (opts, mes) => !!opts.mesSinDatos && opts.mesSinDatos === mes;
+// El renglón del Historial de un mes del que Wolkvox no trajo nada.
+const _sinNada = (opts, mes, que) => mes + ': ' + (_aunSinDatos(opts, mes) ? _auto().AUN_SIN_DATOS : 'Wolkvox no trajo ' + que) + ', sin cambios';
 // Una consulta de un tramo (dentro de un mes). Devuelve la lista `data` o lanza WolkvoxError.
 // Fase A22 (19/11, OK del usuario): skill_2 responde 404 en un mes SIN abandonadas (septiembre: 0 en el
 // Flujo) con un mensaje que SIN_REGISTROS no reconoce. Para skill_2, todo 404 = «sin registros».
@@ -154,7 +161,7 @@ async function _pedir(opts, api, desde, hasta) {
       dateIni: wv.fechaWolkvox(desde, '00:00:00'), dateEnd: wv.fechaWolkvox(hasta, '23:59:59'),
     })).cuerpo;
   } catch (e) {
-    if (e instanceof wv.WolkvoxError && e.httpStatus === 404 && (_404_ES_VACIO.includes(api) || _auto().SIN_REGISTROS.test(e.wolkvoxMsg || ''))) return { data: [], cuerpo: { data: [] } };
+    if (e instanceof wv.WolkvoxError && e.httpStatus === 404 && (_404_ES_VACIO.includes(api) || _auto().SIN_REGISTROS.test(e.wolkvoxMsg || '') || _aunSinDatos(opts, desde.slice(0, 7)))) return { data: [], cuerpo: { data: [] } };
     // Fase N12: día por día (réplica de ORLANT), un 404 de un día SIN llamadas en el Flujo ya guardado (la corrida
     // de las 2:00, un domingo…) cuenta como «sin registros». Con llamadas en el Flujo, sigue siendo error.
     if (e instanceof wv.WolkvoxError && e.httpStatus === 404 && D.destino(opts.destino).porDia && desde === hasta && diaSinLlamadas(opts.db, D.destino(opts.destino).campana, desde, D.destino(opts.destino))) return { data: [], cuerpo: { data: [] } };
@@ -302,7 +309,7 @@ async function correrFlujoHora(opts, partes, res) {
       res.consultas++;
       ({ data, cuerpo } = await _pedir(opts, 'skill_7', dias[0], dias[dias.length - 1]));
     }
-    if (!data.length) { partes.push(mes + ': Wolkvox no trajo filas, sin cambios'); continue; }
+    if (!data.length) { partes.push(_sinNada(opts, mes, 'filas')); continue; }
     // Fase AU7 (AU7-autorización, 30/11/2026): en la réplica de Aurora, skill_7 solo completa el AHT y la espera del
     // Flujo diario: solo las skills del Flujo de Edwin y SIN escribir la tabla de flujo por hora.
     if (dest.flujoHoraSoloAht) {
@@ -600,7 +607,7 @@ async function correrCdr(opts, partes, res) {
     }
     if (diasSaltados.length) partes.push(mes + ': ' + (diasSaltados.length === 1 ? 'día ' : 'días ') + diasSaltados.map((d) => d.slice(8)).join(', ') + ' saltados (Wolkvox: «Validate dates entered»), se quedan como estaban');
     if (tramosSinLlamadas.length) partes.push(mes + ': ' + (tramosSinLlamadas.length === 1 ? 'tramo ' : 'tramos ') + tramosSinLlamadas.join(', ') + ' sin llamadas en el Flujo (404 de Wolkvox = sin registros)');
-    if (!data.length) { partes.push(mes + ': Wolkvox no trajo llamadas, sin cambios'); continue; }
+    if (!data.length) { partes.push(_sinNada(opts, mes, 'llamadas')); continue; }
     const prC = quitarCuentasPrueba(data, opts.destino); // Fase A26 (N6: solo MOBILIZE)
     data = prC.data;
     if (!data.length) { if (opts.huecoReal) { partes.push(mes + ': solo filas de la cuenta de prueba' + _textoPrueba(prC) + ', sin cambios'); continue; } _soloPrueba(opts, partes, res, 'tipificaciones', mes, prC, rg); continue; }
@@ -720,7 +727,7 @@ async function correrEncuesta(opts, partes, res) {
   for (const { mes, dias } of _auto().planDe(opts)) {
     res.consultas++;
     let { data, cuerpo } = await _pedir(opts, 'diagram_4', dias[0], dias[dias.length - 1]);
-    if (!data.length) { partes.push(mes + ': Wolkvox no trajo encuestas, sin cambios'); continue; }
+    if (!data.length) { partes.push(_sinNada(opts, mes, 'encuestas')); continue; }
     const prE = quitarCuentasPrueba(data); // Fase A26
     data = prE.data;
     if (!data.length) { cuerpo = null; _soloPrueba(opts, partes, res, 'encuestas', mes, prE); continue; }
@@ -767,7 +774,7 @@ async function correrNoConectadas(opts, partes, res) {
     res.consultas++;
     const q = await _pedir(opts, 'cdr_5', dias[0], dias[dias.length - 1]);
     let data = q.data;
-    if (!data.length) { marcarMes(0); partes.push(mes + ': ' + (q.sinContestadas ? _textoSinContestadas(dias[0]) : 'Wolkvox no trajo no conectadas, sin cambios (mes consultado: 0)')); continue; }
+    if (!data.length) { marcarMes(0); partes.push(q.sinContestadas ? mes + ': ' + _textoSinContestadas(dias[0]) : _sinNada(opts, mes, 'no conectadas') + ' (mes consultado: 0)'); continue; }
     const prN = quitarCuentasPrueba(data, opts.destino); // Fase A26 (N6: solo MOBILIZE)
     data = prN.data;
     // 15/12/2026 (HTML de Edwin): en ORLANT no cuentan las llamadas con destino «pruebas». El destino solo se mira aquí, no se guarda.
@@ -819,7 +826,7 @@ async function correrAbandonadas(opts, partes, res) {
   for (const { mes, dias } of _auto().planDe(opts)) {
     res.consultas++;
     let { data } = await _pedir(opts, 'skill_2', dias[0], dias[dias.length - 1]);
-    if (!data.length) { partes.push(mes + ': Wolkvox no trajo abandonadas, sin cambios'); continue; }
+    if (!data.length) { partes.push(_sinNada(opts, mes, 'abandonadas')); continue; }
     const llegaron = data.length;
     let p = LU.llamadasAbandonadasParseFilas(hojaAbandonadas(data));
     data = null; // teléfonos y demás datos crudos no se guardan ni se quedan en memoria
@@ -1335,7 +1342,7 @@ async function _correrModulo(nombre, opts, ctx) {
   const porMes = nombre === 'cdr' ? consultasCdrPorMes(dest) : nombre === 'flujo_hora' && dest.skill7PorDia ? 31 * (1 + ((dest.skill7ReintentosMs || []).length)) : (mod.consultasPorMes || 1);
   if (wv.usoDelDia(db, OPERACION, ahora) + meses.length * porMes > wv.topeDiario(env)) { res.estado = 'omitida'; partes.push('no alcanza el tope del día'); return terminar(); }
   try {
-    await mod.correr({ db, env, ahora, reloj: A.relojDe(opts), mes: opts.mes, desde: opts.desde, hasta: opts.hasta, fetchImpl: opts.fetchImpl, cred, destino: dest, campana: CAMPANA, huecoReal: opts.huecoReal, backfill: opts.backfill, recargaSalida: opts.recargaSalida, dormir: opts.dormir, programada: opts.programada, lineasInternas: opts.lineasInternas }, partes, res); // B6a: + reloj
+    await mod.correr({ db, env, ahora, reloj: A.relojDe(opts), mes: opts.mes, desde: opts.desde, hasta: opts.hasta, fetchImpl: opts.fetchImpl, cred, destino: dest, campana: CAMPANA, huecoReal: opts.huecoReal, backfill: opts.backfill, recargaSalida: opts.recargaSalida, dormir: opts.dormir, programada: opts.programada, lineasInternas: opts.lineasInternas, mesSinDatos: opts.mesSinDatos }, partes, res); // B6a: + reloj
   } catch (e) {
     if (!(e instanceof wv.WolkvoxError)) throw e;
     res.estado = res.meses.length ? 'parcial' : 'error';

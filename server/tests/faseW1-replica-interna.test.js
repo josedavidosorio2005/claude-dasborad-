@@ -10,7 +10,7 @@
 'use strict';
 const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
-const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const { request, app, db, tokenFor, MASTER_PASSWORD, conVersion } = require('./helpers');
 // 09/12/2026: sin la función de la réplica de MOBILIZE; la campaña interna la arma el fixture de pruebas.
 const { crearCampanaInterna, NOMBRE, MODULOS } = require('./fixture-campana-interna');
 crearCampanaInterna();
@@ -148,12 +148,12 @@ test('usuarios: crear o editar con acceso a la replica da 400, tambien desde el 
   assert.ok([400].includes(as.status), JSON.stringify(as.body));
   const ok = await request(app).post('/api/users').set(H(admin)).send({ nombre: 'Persona Ficticia W1 B', user: 'w1ok', password: PW, rol: 'CALIDAD', perms: { Calidad: true, campana_MOBILIZE: true } });
   assert.equal(ok.status, 201, JSON.stringify(ok.body));
-  const pp = await request(app).put('/api/users/' + ok.body.id + '/perms').set(H(admin)).send({ perms: { Calidad: true, campana_MOBILIZE: true, ['campana_' + R]: true } });
+  const pp = await request(app).put('/api/users/' + ok.body.id + '/perms').set(H(admin)).send(conVersion(ok.body.id, { perms: { Calidad: true, campana_MOBILIZE: true, ['campana_' + R]: true } }));
   assert.equal(pp.status, 400, JSON.stringify(pp.body));
-  const ed = await request(app).put('/api/users/' + ok.body.id).set(H(admin)).send({ nombre: 'Persona Ficticia W1 B', user: 'w1ok', rol: 'CALIDAD', perms: { Calidad: true, ['cliente_' + R]: true } });
+  const ed = await request(app).put('/api/users/' + ok.body.id).set(H(admin)).send(conVersion(ok.body.id, { nombre: 'Persona Ficticia W1 B', user: 'w1ok', rol: 'CALIDAD', perms: { Calidad: true, ['cliente_' + R]: true } }));
   assert.equal(ed.status, 400, JSON.stringify(ed.body));
   // Un usuario que ya la tenia (metida a mano) se puede seguir editando sin ella.
-  const sigue = await request(app).put('/api/users/' + actores.REPORTES.id + '/perms').set(H(admin)).send({ perms: { Calidad: true, campana_MOBILIZE: true } });
+  const sigue = await request(app).put('/api/users/' + actores.REPORTES.id + '/perms').set(H(admin)).send(conVersion(actores.REPORTES.id, { perms: { Calidad: true, campana_MOBILIZE: true } }));
   assert.equal(sigue.status, 200, JSON.stringify(sigue.body));
 });
 

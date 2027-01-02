@@ -787,6 +787,17 @@ tbody td{padding:10px 16px;font-size:var(--fs-body);color:var(--c-text);}
 .modal h3{color:var(--c-primary);font-size:var(--fs-body-lg);margin-bottom:20px;font-weight:700;}
 .form-row{display:flex;gap:12px;}
 .form-row .ig{flex:1;}
+/* Usuarios: otra persona cambió la cuenta que está abierta (2/1/2027, users.js). */
+.mu-aviso{margin:0 0 16px;padding:12px 14px;border-left:3px solid var(--c-warning);border-radius:var(--r-sm);background:var(--c-warning-bg);color:var(--c-text);font-size:var(--fs-small);line-height:1.45;overflow-wrap:anywhere}
+.mu-aviso[hidden]{display:none}
+.mu-aviso p{margin:0 0 8px}
+.mu-aviso p:last-child{margin-bottom:0}
+.mu-aviso .mu-aviso-titulo{font-size:var(--fs-body);font-weight:600}
+.mu-aviso .mu-aviso-sub{margin-bottom:2px;font-weight:600}
+.mu-aviso ul{margin:0 0 10px;padding-left:18px}
+.mu-aviso .btn-sm{min-height:36px;padding:8px 14px;font-size:var(--fs-small)}
+.mu-aviso:focus{outline:none}
+@media (max-width:768px){.mu-aviso .btn-sm{min-height:44px;width:100%}}
 .modal-btns{display:flex;gap:10px;margin-top:20px;justify-content:flex-end;}
 .btn-cancel{background:var(--c-bg);color:var(--c-text-2);border:none;border-radius:var(--r-sm);padding:8px 16px;font-size:var(--fs-body);font-weight:600;cursor:pointer;}
 .client-perms-section{margin-top:16px;border:1.5px solid var(--c-border);border-radius:var(--r-md);padding:16px;background:var(--c-surface-subtle);display:none;}

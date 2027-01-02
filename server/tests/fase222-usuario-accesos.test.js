@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
-const { request, app, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const { request, app, tokenFor, MASTER_PASSWORD, conVersion } = require('./helpers');
 
 const auth = (t) => ({ Authorization: `Bearer ${t}` });
 const PW = 'Clave#Fase222x';
@@ -52,18 +52,18 @@ test('un admin completo puede dar cualquier cliente', async () => {
 });
 
 test('editar un usuario que ya tenia cliente_MOBILIZE sin tocarlo no falla', async () => {
-  const r = await request(app).put(`/api/users/${ids.f222mob}`).set(auth(aux)).send({ nombre: 'Persona editada', perms: { ClientesDash: true, cliente_MOBILIZE: true } });
+  const r = await request(app).put(`/api/users/${ids.f222mob}`).set(auth(aux)).send(conVersion(ids.f222mob, { nombre: 'Persona editada', perms: { ClientesDash: true, cliente_MOBILIZE: true } }));
   assert.equal(r.status, 200, JSON.stringify(r.body));
   // ...y quitarle el acceso tambien se puede
-  const q = await request(app).put(`/api/users/${ids.f222mob}/perms`).set(auth(aux)).send({ perms: { ClientesDash: true, cliente_MOBILIZE: false } });
+  const q = await request(app).put(`/api/users/${ids.f222mob}/perms`).set(auth(aux)).send(conVersion(ids.f222mob, { perms: { ClientesDash: true, cliente_MOBILIZE: false } }));
   assert.equal(q.status, 200);
 });
 
 test('editar para dar un cliente que el actor no tiene: 403 (PUT /users/:id y PUT /users/:id/perms)', async () => {
-  const r1 = await request(app).put(`/api/users/${ids.f222ok}`).set(auth(aux)).send({ perms: { ClientesDash: true, cliente_ORLANT: true, cliente_SURA: true } });
+  const r1 = await request(app).put(`/api/users/${ids.f222ok}`).set(auth(aux)).send(conVersion(ids.f222ok, { perms: { ClientesDash: true, cliente_ORLANT: true, cliente_SURA: true } }));
   assert.equal(r1.status, 403);
   assert.equal(r1.body.error, ERROR);
-  const r2 = await request(app).put(`/api/users/${ids.f222ok}/perms`).set(auth(aux)).send({ perms: { ClientesDash: true, cliente_ORLANT: true, cliente_SURA: true } });
+  const r2 = await request(app).put(`/api/users/${ids.f222ok}/perms`).set(auth(aux)).send(conVersion(ids.f222ok, { perms: { ClientesDash: true, cliente_ORLANT: true, cliente_SURA: true } }));
   assert.equal(r2.status, 403);
 });
 

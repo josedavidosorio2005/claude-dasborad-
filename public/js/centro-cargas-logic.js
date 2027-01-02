@@ -177,6 +177,7 @@ function centroAlDia(carga) {
   else if (!a.fallo && e.hasta && e.hasta.length === 10 && a.pide > e.hasta) {
     var d = _centroDiaSiguiente(e.hasta);
     L.nota = (d === a.pide ? 'El ' + centroDia(d) : 'Del ' + centroDia(d) + ' al ' + centroDia(a.pide)) + ' no hubo datos en Wolkvox';
+    if (a.pide.slice(0, 7) > e.hasta.slice(0, 7)) L.nota += ': ' + centroDia(a.pide.slice(0, 7)) + ' todavía no tiene datos'; // 31/12/2026: el mes que apenas empieza
   }
   return L;
 }

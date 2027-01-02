@@ -15,6 +15,32 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.453.3 — 02/01/2027
+
+- **Usuarios: dos administradores ya no se pisan.** Si otra persona cambió la cuenta mientras la tenías abierta, al guardar no se guarda nada. SinCo te dice quién la cambió, a qué hora, qué cambió y qué habías escrito tú.
+- **«Cargar la versión actual»** trae la cuenta como está ahora y deja a la vista lo que habías escrito, para que lo vuelvas a poner si hace falta.
+- **La regla es la misma al suspender, al eliminar y en Permisos.** Antes, si dos personas suspendían la misma cuenta a la vez, la segunda la volvía a activar.
+- **Al abrir una cuenta se ve como está en ese momento,** aunque la lista lleve horas abierta.
+
+
+
+## 1.453.2 — 31/12/2026
+
+- **Cargar datos, MOBILIZE:** cuando un mes empieza en festivo o fin de semana, los primeros días podía decir «la última consulta falló» sin que nada fallara: el mes todavía no tenía llamadas. Ahora dice que ese mes todavía no tiene datos.
+- **Una falla de verdad se sigue avisando igual:** la clave, la conexión, el límite de consultas o un reporte que no llega cuando sí hay llamadas.
+
+
+
+## 1.453.1 — 31/12/2026
+
+- **«Recargar ahora» ya no cierra la sesión.** Cuando sale el aviso de una versión nueva, ese botón recarga la página y sigues adentro, sin escribir la contraseña. La sesión se vence a la misma hora de antes: no se alarga.
+- **En un computador compartido, nadie hereda la sesión de otro.** Al cerrar sesión, al cerrar la pestaña o cuando se vence el tiempo se sigue pidiendo la contraseña. Con F5, también.
+- **Sin internet, el botón no recarga y lo dice.** Antes salía la pantalla de error del navegador y se perdía la página.
+- **«Cargar datos» lleva al mismo botón.** Si la página quedó abierta desde antes de un cambio, ese aviso mandaba a recargar con F5, que cierra la sesión.
+- **La primera vez todavía la pide:** las pestañas abiertas desde antes tienen el botón de antes.
+
+
+
 ## 1.453.0 — 31/12/2026
 
 - **Soporte, un tablero para Sistemas:** cuántos pedidos hubo cada mes, cuántos están resueltos, cuántos siguen pendientes y cuáles son las fallas más comunes. Se puede ver un mes o todos (los últimos 12). Está en «Sugerencias / Tickets» › «Soporte» › «Tablero», y solo lo ven Sistemas y el administrador.

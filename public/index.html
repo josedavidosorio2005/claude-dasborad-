@@ -10,6 +10,8 @@
 <link rel="apple-touch-icon" sizes="180x180" href="favicon-180.png">
 <!-- S8 (CSP, 21/12/2026): atiende los data-onclick=, data-onchange=… (sin eval). Va primero: escucha antes del primer toque. -->
 <script src="js/acciones.js"></script>
+<!-- 31/12/2026: «Recargar ahora» conserva la sesión. Va arriba: usa el pase apenas llega la página. -->
+<script src="js/sesion-pase.js"></script>
 <script>
 // Fija el tema ANTES del primer paint (evita parpadeo de tema incorrecto).
 // El resto de la logica de tema vive en js/theme.js.
@@ -62,6 +64,7 @@
     </div>
     <button class="btn-login" data-onclick="doLogin()" disabled>Cargando…</button>
     <div class="login-error" id="login-error"></div>
+    <p class="login-retomando" role="status">Volviendo a tu sesión…</p>
   </div>
   <button class="theme-toggle theme-toggle-fab" type="button" data-onclick="toggleTema()" aria-label="Cambiar tema"><svg class="icono" aria-hidden="true" focusable="false"><use href="img/iconos/lucide.svg?v=2#i-moon"></use></svg></button>
   <img class="marca-esquina" src="img/marca/logo-horizontal-blanco.png" srcset="img/marca/logo-horizontal-blanco.png 1x, img/marca/logo-horizontal-blanco@2x.png 2x" alt="InConexion" width="120" height="24">
@@ -829,6 +832,8 @@
 <div class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-user-title" id="modal-user">
   <div class="modal">
     <h3 id="modal-user-title">Crear Usuario</h3>
+    <!-- 2/1/2027: otra persona cambió la cuenta mientras estaba abierta (users.js, muMostrarChoque). -->
+    <div class="mu-aviso" id="mu-aviso" role="alert" tabindex="-1" hidden></div>
     <input type="hidden" id="mu-id">
     <input type="hidden" id="mu-mode"> <!-- create | edit -->
     <div class="form-row">
@@ -2525,6 +2530,7 @@
 <script src="js/toast-logic.js"></script>
 <script src="js/ui-core.js"></script>
 <script src="js/usuarios-filtro-logic.js"></script>
+<script src="js/usuarios-version-logic.js"></script>
 <script src="js/usuario-regla-logic.js"></script>
 <script src="js/users.js"></script>
 <script src="js/roles-perms.js"></script>

@@ -107,11 +107,25 @@ function renderPermTable(roleKey,filter){
   }).join('');
 }
 
-async function persistPerms(u, label, action){
-  try{
-    await apiRequest('PUT','/users/'+u.id+'/perms',{perms:u.perms});
-    showToast(action+': '+label+' - '+u.nombre);
-  }catch(e){ showToast(e.message, 'error'); }
+// Cada interruptor guarda al instante, y cada guardado cambia la versión de la cuenta (2/1/2027, punto 55): los de una misma cuenta van en fila,
+// para que el segundo clic no choque con el primero. Si otra persona la cambió, no se guarda ninguno de los que faltaban y la tabla muestra lo actual.
+var _permsFila=new WeakMap(); // cuenta -> { turno, faltan: [nombres] }; con la cuenta como llave, al volver a cargar la lista empieza otra
+function persistPerms(u, label, action){
+  var fila=_permsFila.get(u);
+  if(!fila){ fila={ turno:Promise.resolve(), faltan:[] }; _permsFila.set(u, fila); }
+  fila.faltan.push(label);
+  fila.turno=fila.turno.then(async function(){
+    if(!fila.faltan.length) return; // ya se avisó que este no se guardó
+    try{
+      var r=await apiRequest('PUT','/users/'+u.id+'/perms',{perms:u.perms, version:u.version});
+      u.version=r.version; fila.faltan.shift();
+      showToast(action+': '+label+' - '+u.nombre);
+    }catch(e){
+      var faltan=fila.faltan, dice=usersPonerAlDia(e, u.id); fila.faltan=[];
+      showToast(dice?dice+' Quedó sin hacer: '+faltan.join(', ')+'.':e.message, 'error');
+    }
+  });
+  return fila.turno;
 }
 
 function togglePerm(el){

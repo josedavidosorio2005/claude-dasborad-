@@ -3,13 +3,16 @@
 'use strict';
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { request, app, db, tokenFor, MASTER_PASSWORD, cleanup } = require('./helpers');
+const { request, app, db, tokenFor, MASTER_PASSWORD, cleanup, conVersion } = require('./helpers');
 const { taparNumeroEnId } = require('../datos-paciente');
 const { esCampanaInterna } = require('../clientes-registro');
 const privacidad = require('../privacidad-cliente');
 
 const PW = 'Clave#Prueba28', q = encodeURIComponent, AUR = 'CLINICA AURORA', MES = '2026-12', P = {};
-const pide = (m, u, k, body) => { const r = request(app)[m]('/api' + u).set({ Authorization: 'Bearer ' + P[k].token }); return body === undefined ? r : r.send(body); };
+const pide = (m, u, k, body) => {
+  const c = (m === 'put' || m === 'delete') && /^\/users\/(\d+)(\/perms|\/active)?$/.exec(u); if (c) body = conVersion(Number(c[1]), body); // 2/1/2027: cambiar una cuenta pide la versión que se vio
+  const r = request(app)[m]('/api' + u).set({ Authorization: 'Bearer ' + P[k].token }); return body === undefined ? r : r.send(body);
+};
 const get = (u, k) => pide('get', u, k);
 const casillas = (pre, ...campanas) => Object.fromEntries(campanas.map((c) => [pre + c, true]));
 const fila = (tabla, id) => db.prepare(`SELECT * FROM ${tabla} WHERE id = ?`).get(id);

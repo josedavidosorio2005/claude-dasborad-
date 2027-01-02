@@ -140,7 +140,10 @@ async function api(metodo, ruta, token, body) {
   } finally {
     // 4) limpieza: base y usuario de prueba
     await api('DELETE', `/sura-televentas/SURA/bases/ventas/${MES}`, tA);
-    if (userId) await api('DELETE', `/users/${userId}`, tA);
+    if (userId) { // desde la 1.453.3, para eliminar una cuenta hay que devolver la versión que se vio
+      const u = ((await api('GET', `/users?id=${userId}`, tA)).body || [])[0];
+      await api('DELETE', `/users/${userId}`, tA, { version: u && u.version });
+    }
   }
   let fallas = 0;
   for (const [que, ok, det] of res) { if (!ok) fallas++; console.log(`${ok ? 'OK   ' : 'FALLA'} ${que}${ok ? '' : ' → ' + det}`); }
