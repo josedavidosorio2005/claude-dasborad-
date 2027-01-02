@@ -8,8 +8,10 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.453.1` (ver `server/package.json`, expuesta en
+- **Versión**: `1.453.2` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **MOBILIZE, el mes que apenas empieza (v1.453.2, 31/12; pedido del usuario):** MOBILIZE pide el mes entero. Si el Flujo del mes en curso llegó bien, en cero y sin nada guardado (`aunSinDatos`, `wolkvox-auto.js`), un 404 de Wolkvox a los demás reportes de ESE mes en ESA corrida cuenta como «sin registros»
+  (`mesSinDatos`, `_pedir` en `wolkvox-modulos.js`). Clave, conexión, límite, otro error, el mes cerrado o un mes con llamadas siguen saliendo como falla. Cargar datos dice «enero de 2027 todavía no tiene datos», en todas las campañas (`centroAlDia`). Prueba: `mobilize-mes-que-empieza-31dic.test.js`.
 - **«Recargar ahora» conserva la sesión (v1.453.1, 31/12; pedido del usuario):** la sesión sigue solo en la memoria de la página. Antes de recargar, la página pide un pase (`POST /auth/pase`, `server/pase-recarga.js`): un número al azar, de un solo uso y de 30 segundos, que cruza en `sessionStorage`. La nueva lo borra y lo cambia por el mismo token
   (`POST /auth/retomar`, `tokenDeLaSesion`), con su misma hora de vencimiento. `requireActor` revisa lo de siempre (cerrada, vencida, suspendida, contraseña cambiada), y rol y permisos se leen en ese momento. Sin conexión no recarga; desde «Ver como» vuelve antes a la cuenta del administrador. F5, otra pestaña o volver a abrir la que
   se cerró piden la contraseña, a propósito: hay equipos compartidos. Página: `public/js/sesion-pase.js`. Pruebas: `sesion-recargar-31dic.test.js` y `sesion-recargar-pantalla-31dic.test.js` (esta impide guardar la sesión en el navegador).
@@ -1721,3 +1723,4 @@ mismo orden):
 - Inventario Sistemas: el formulario de Torre ya no pide el serial de la pantalla; lo guardado y los Excel de antes se conservan (v1.452.1, 2026-12-31).
 - Tickets, Soporte: tablero de Sistemas por mes y por falla, y fallas más exactas (v1.453.0, 2026-12-31).
 - «Recargar ahora» conserva la sesión, con su misma hora de vencimiento (v1.453.1, 2026-12-31).
+- MOBILIZE: un mes que empieza sin llamadas ya no sale como falla en Cargar datos (v1.453.2, 2026-12-31).

@@ -7,6 +7,13 @@ sepan que hay nuevo, que se corrigio y que falta.
 
 
 
+## 1.453.2 — 31/12/2026
+
+- **Cargar datos, MOBILIZE:** cuando un mes empieza en festivo o fin de semana, los primeros días podía decir «la última consulta falló» sin que nada fallara: el mes todavía no tenía llamadas. Ahora dice que ese mes todavía no tiene datos.
+- **Una falla de verdad se sigue avisando igual:** la clave, la conexión, el límite de consultas o un reporte que no llega cuando sí hay llamadas.
+
+
+
 ## 1.453.1 — 31/12/2026
 
 - **«Recargar ahora» ya no cierra la sesión.** Cuando sale el aviso de una versión nueva, ese botón recarga la página y sigues adentro, sin escribir la contraseña. La sesión se vence a la misma hora de antes: no se alarga.

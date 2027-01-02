@@ -29722,3 +29722,16 @@ Pedido del usuario: que ese botón conserve la misma sesión y su misma hora de 
 - **Pruebas:** `sesion-recargar-31dic.test.js` (13, el servidor) y `sesion-recargar-pantalla-31dic.test.js` (20, la página). Con 25 daños puestos a propósito, los 25 se notaron.
 - **En un navegador de verdad, con personas inventadas:** 40 comprobaciones en cada tamaño (375, 768 y 1440), y 10 más al volver a abrir la pestaña cerrada y al duplicarla con el pase todavía vivo: pide la contraseña.
 - **Se revierte** con un PR que deshaga el merge.
+
+## 31/12/2026: MOBILIZE, un mes que empieza sin llamadas ya no sale como falla (v1.453.2)
+
+Pedido del usuario, tras el ensayo de las corridas de año nuevo: quitar la falsa alarma «la última consulta falló» sin tapar ninguna falla de verdad.
+
+- **Qué pasaba:** MOBILIZE pide el mes entero en cada corrida. Enero de 2027 empieza con festivo, sábado y domingo: del 2 al 4 el mes no tiene ninguna llamada. Wolkvox puede contestar 404 a un reporte sin filas, y Tipificación, Encuesta, No conectadas y Flujo por hora quedaban en «error http 404». No se perdía nada: diciembre se escribe antes.
+- **La regla:** solo si el Flujo (`skill_1`) de esa misma corrida trajo bien el mes en curso, en cero, sin llamadas en skills sin mapear y sin nada guardado de ese mes, el 404 de los demás reportes de ese mes cuenta como «sin registros». El Flujo usa la misma clave y la misma conexión: si algo falla de verdad, falla ahí también.
+- **Sigue siendo falla:** 401, 403, 429, 500, sin conexión, un 404 del mes cerrado, un 404 con llamadas en el mes y un Flujo que no llegó.
+- **En pantalla:** Cargar datos agrega «enero de 2027 todavía no tiene datos» a los días sin datos cuando el mes que empieza está vacío, en todas las campañas. El Historial lo dice igual para MOBILIZE.
+- **Lo que no cubre:** el primer día con llamadas, si a un reporte puntual todavía no le llega ninguna fila (por ejemplo, ninguna encuesta), un 404 de ese reporte se sigue avisando.
+- **Sin consultas nuevas,** sin cambios en SSM ni migración. Las demás campañas piden día por día y ya tenían su regla.
+- **Ensayo local** de las corridas del 31/12 al 5/1 con un Wolkvox falso, en las cuatro formas en que contesta que no hay nada y con llamadas el sábado: MOBILIZE bien en todas y diciembre completo.
+- **Prueba:** `mobilize-mes-que-empieza-31dic.test.js` (16). **Se revierte** con un PR que deshaga el merge.
