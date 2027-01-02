@@ -29749,3 +29749,12 @@ Pedido del usuario (punto 55): si la cuenta cambió desde que el administrador l
 - **Migración `users_cambiada_v1`:** agrega dos columnas vacías a `users` (`cambiada_at`, `cambiada_por`). No toca ninguna cuenta.
 - **Pruebas:** `usuarios-dos-administradores-2ene.test.js` (17) y las que editan cuentas, con la versión. Revisado con dos navegadores a la vez a 375, 768 y 1440, con fondo claro y oscuro.
 - **Se revierte** con un PR que deshaga el merge; las dos columnas pueden quedarse.
+
+## 02/01/2027: Permisos, el ícono en el título de cada rol (v1.453.4)
+
+Pedido del usuario: el título del detalle de un rol mostraba un código («&#129309; DASHBOARD CLIENTES») en vez del ícono.
+
+- **Causa:** los íconos están escritos como código HTML en `constants.js` y `openRoleDetail` (`roles-perms.js`) los ponía con `textContent`. Era el único lugar con ese error: las tarjetas y las casillas ya los ponen bien.
+- **Ahora** el ícono va en un `<span aria-hidden="true">`: el lector de pantalla dice solo el nombre del rol.
+- **Pruebas:** `permisos-titulo-rol-2ene.test.js` (2) abre los 11 roles; con el código de antes falla. Revisado a 375, 768 y 1440, con fondo claro y oscuro.
+- **Se revierte** con un PR que deshaga el merge.
