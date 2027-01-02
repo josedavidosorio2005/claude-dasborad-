@@ -6,7 +6,7 @@ const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { request, app, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const { request, app, tokenFor, MASTER_PASSWORD, conVersion } = require('./helpers');
 const { ROLES } = require('../validation');
 
 const H = (t) => ({ Authorization: 'Bearer ' + t });
@@ -44,14 +44,14 @@ test('el selector trae exactamente los roles que acepta el servidor (y los de AL
 
 test('editar una cuenta de Gestión humana como lo hace el formulario guarda el nombre y conserva el rol', async () => {
   const r = await request(app).put('/api/users/' + idGh).set(H(admin))
-    .send({ nombre: 'Persona Ficticia GH Completa', user: 'ficticia_gh2', rol: 'GESTION_HUMANA', perms: { Calidad: false, Gerencia: false, ClientesDash: false, cargarDatos: false } });
+    .send(conVersion(idGh, { nombre: 'Persona Ficticia GH Completa', user: 'ficticia_gh2', rol: 'GESTION_HUMANA', perms: { Calidad: false, Gerencia: false, ClientesDash: false, cargarDatos: false } }));
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(r.body.nombre, 'Persona Ficticia GH Completa');
   assert.equal(r.body.user, 'ficticia_gh2');
   assert.equal(r.body.rol, 'GESTION_HUMANA');
   assert.deepEqual(Object.keys(r.body.perms).filter((k) => r.body.perms[k] === true), []);
   // Con el rol vacío (lo que mandaba el formulario antes) el servidor lo rechaza sin cambiar nada.
-  const malo = await request(app).put('/api/users/' + idGh).set(H(admin)).send({ nombre: 'Otro', rol: '' });
+  const malo = await request(app).put('/api/users/' + idGh).set(H(admin)).send(conVersion(idGh, { nombre: 'Otro', rol: '' }));
   assert.equal(malo.status, 400);
   const u = (await request(app).get('/api/users').set(H(admin))).body.find((x) => x.id === idGh);
   assert.equal(u.nombre, 'Persona Ficticia GH Completa');

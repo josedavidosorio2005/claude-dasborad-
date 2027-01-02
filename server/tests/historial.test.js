@@ -10,7 +10,7 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { request, app, tokenFor, MASTER_PASSWORD, SEED } = require('./helpers');
+const { request, app, tokenFor, MASTER_PASSWORD, SEED, conVersion } = require('./helpers');
 
 const auth = (t) => ({ Authorization: `Bearer ${t}` });
 
@@ -55,12 +55,12 @@ test('las acciones sobre usuarios usan las cadenas exactas del filtro del fronte
   const created = await request(app).post('/api/users').set(auth(admin)).send(newUser());
   const id = created.body.id;
 
-  await request(app).put(`/api/users/${id}`).set(auth(admin)).send({ nombre: 'Editado' });
-  await request(app).put(`/api/users/${id}/perms`).set(auth(admin)).send({ perms: { Calidad: true } });
+  await request(app).put(`/api/users/${id}`).set(auth(admin)).send(conVersion(id, { nombre: 'Editado' }));
+  await request(app).put(`/api/users/${id}/perms`).set(auth(admin)).send(conVersion(id, { perms: { Calidad: true } }));
   await request(app).put(`/api/users/${id}/password`).set(auth(admin)).send({ password: 'OtraClave123' });
-  await request(app).put(`/api/users/${id}/active`).set(auth(admin)); // suspender
-  await request(app).put(`/api/users/${id}/active`).set(auth(admin)); // reactivar
-  await request(app).delete(`/api/users/${id}`).set(auth(admin));
+  await request(app).put(`/api/users/${id}/active`).set(auth(admin)).send(conVersion(id)); // suspender
+  await request(app).put(`/api/users/${id}/active`).set(auth(admin)).send(conVersion(id)); // reactivar
+  await request(app).delete(`/api/users/${id}`).set(auth(admin)).send(conVersion(id));
 
   const rows = await hist(admin);
   const accionesDe = (u) => rows.filter((h) => h.username === u).map((h) => h.accion);

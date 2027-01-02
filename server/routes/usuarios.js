@@ -8,6 +8,7 @@ const config = require('../config');
 const { requireAuth, requirePermission, requireActor, isFullAdmin, can, esCampanaInterna, campaignAccess } = require('../auth');
 const { esCuentaCliente } = require('../privacidad-cliente');
 const { validate, schemas } = require('../validation');
+const { ROLE_DEFAULT, versionCuenta, anotarCambio, cambioDesde } = require('../cuentas-version');
 const { wrap, nowStr, logEvent, actorLabel, toPublicUser, MASTER_ADMIN_USER } = require('./shared');
 
 const router = express.Router();
@@ -91,9 +92,8 @@ const ERROR_INTERNA = 'Esa campaña es interna (solo la ve el administrador): no
 // lista de users.js), nunca GESTION_HUMANA, SISTEMAS ni REPORTES, y solo da permisos que él mismo tiene. Antes el
 // servidor solo cuidaba ADMIN/AUX_ADMIN, los permisos de gestión y los accesos a clientes: con la API se podía crear
 // un GESTION_HUMANA o un SISTEMAS, o dar Gerencia, Inventario o cargarDatos sin tenerlos. Dos excepciones, porque van con el rol delegado: el módulo propio
-// del rol (ROLE_DEFAULT, el mismo de public/js/constants.js; lo cuida una prueba) y cargar_<modulo> para quien tiene
+// del rol (ROLE_DEFAULT, en cuentas-version.js; el mismo de public/js/constants.js) y cargar_<modulo> para quien tiene
 // cargarDatos. Quitar permisos y editar sin tocarlos siguen funcionando (solo cuentan las llaves que pasan a true).
-const ROLE_DEFAULT = { CALIDAD: 'Calidad', INVENTARIO: 'Inventario', GERENCIA: 'Gerencia', GESTION_HUMANA: 'GestionHumana', CLIENTES_DASH: 'ClientesDash', REPORTES: 'Calidad' };
 // Estos 3 roles dan acceso por sí solos (Talento humano, inventario de sistemas, tickets y carga de todos los
 // clientes): delegarlos sería dar lo que el gestor no tiene. Solo el administrador completo (también para editarlos,
 // cambiarles la contraseña, suspenderlos o borrarlos, como ADMIN y AUX_ADMIN).
@@ -128,30 +128,43 @@ function puedeAsignarCampana(actor, campana) {
 }
 const ERROR_CAMPANA_ASESOR = 'Solo puedes asignar un asesor a una campaña que tú tienes';
 
+// Lo que cada quien ve de una cuenta, igual en la lista y en la respuesta de «esta cuenta cambió». La matriz de permisos solo la ve quien
+// administra usuarios o permisos; «Último ingreso» (Fase 113), solo el administrador completo. Los demás ven de otro el nombre, el rol, el
+// estado y la campaña (lo que usan los selects de asesor y de líder), y la `version` si pueden suspender o eliminar.
+const veTodas = (actor) => isFullAdmin(actor) || ['gestionPermisos', 'crearUsuarios', 'editarUsuarios'].some((p) => can(actor, p));
+function cuentaPara(actor, row) {
+  const u = toPublicUser(row), version = versionCuenta(row);
+  if (veTodas(actor)) return isFullAdmin(actor) ? { ...u, version } : { ...u, lastLogin: undefined, version };
+  if (u.id === actor.id) return { ...u, perms: {}, lastLogin: undefined };
+  const corta = { id: u.id, nombre: u.nombre, rol: u.rol, active: u.active, asesorCampana: u.asesorCampana, perms: {} };
+  return can(actor, 'suspenderUsuarios') || can(actor, 'eliminarUsuarios') ? { ...corta, version } : corta;
+}
+
+// 2/1/2027 (punto 55): nadie cambia una cuenta que ya no es la que vio. Devuelve true si ya respondió. Va DESPUÉS de saber que quien pide puede
+// manejar esa cuenta (la respuesta la trae como está ahora) y ANTES de mirar lo que manda, que se escribió viendo la de antes.
+function noEsLaQueVio(req, res, row) {
+  const vista = req.body.version;
+  if (vista === versionCuenta(row)) return false;
+  if (!vista) { // una página abierta desde antes de este cambio: no se sabe qué vio
+    res.status(428).json({ error: 'Recarga la página y vuelve a hacer el cambio: quedó abierta desde antes de una actualización de SinCo. No se guardó nada.', codigo: 'SIN_VERSION' });
+    return true;
+  }
+  const cambio = cambioDesde(row, vista);
+  res.status(409).json({
+    error: (cambio ? `${cambio.por} cambió esta cuenta ${cambio.cuando}` : 'Esta cuenta cambió desde que la abriste.') + ' No se guardó nada.', // «a. m.» ya trae su punto
+    codigo: 'CUENTA_CAMBIADA', cambio, actual: cuentaPara(req.actor, row),
+  });
+  return true;
+}
+
 router.get(
   '/users',
   requireActor,
   wrap((req, res) => {
-    const rows = db.prepare('SELECT * FROM users ORDER BY id').all();
-    // La matriz de permisos de TODOS los usuarios solo la ve quien administra
-    // usuarios o permisos (o el admin). El resto recibe la lista con `perms`
-    // vacio: los selects que la consumen (asesor, lider) usan id/nombre/rol/
-    // asesorCampana, y las pantallas que necesitan `perms` ajenos (gestion de
-    // permisos, cronograma de metas, matriz de Reportes) son de rol privilegiado.
-    const fullView =
-      isFullAdmin(req.actor) ||
-      can(req.actor, 'gestionPermisos') ||
-      can(req.actor, 'crearUsuarios') ||
-      can(req.actor, 'editarUsuarios');
-    // Fase 113 (tema A): "Ultimo ingreso" es visible SOLO para un
-    // administrador completo (mismo criterio que el Historial, ver
-    // routes/historial.js) -- un Auxiliar Admin con permiso de
-    // crearUsuarios/editarUsuarios ya ve la lista completa (fullView) pero
-    // no este campo en particular.
-    const verUltimoIngreso = isFullAdmin(req.actor);
-    if (fullView) {
-      return res.json(rows.map(toPublicUser).map((u) => (verUltimoIngreso ? u : { ...u, lastLogin: undefined })));
-    }
+    // `?id=` trae una sola (2/1/2027: la ventana de editar la pide al abrirse), con las mismas reglas de la lista.
+    const una = /^\d+$/.test(req.query.id || '') ? Number(req.query.id) : null;
+    const rows = db.prepare('SELECT * FROM users WHERE ? IS NULL OR id = ? ORDER BY id').all(una, una);
+    if (veTodas(req.actor)) return res.json(rows.map((r) => cuentaPara(req.actor, r)));
     // Fase 151: quien no administra usuarios recibe solo su propia fila y
     // los asesores de SUS campanas (lo unico que usa la interfaz fuera del
     // panel de administracion: la lista de asesores al registrar un
@@ -165,12 +178,7 @@ router.get(
     res.json(
       rows
         .filter((r) => r.id === req.actor.id || (r.rol === 'ASESOR' && r.asesorCampana && misCampanas.has(r.asesorCampana)))
-        .map(toPublicUser)
-        .map((u) =>
-          u.id === req.actor.id
-            ? { ...u, perms: {}, lastLogin: undefined }
-            : { id: u.id, nombre: u.nombre, rol: u.rol, active: u.active, asesorCampana: u.asesorCampana, perms: {} }
-        )
+        .map((r) => cuentaPara(req.actor, r))
     );
   })
 );
@@ -205,7 +213,7 @@ router.post(
       .run(nombre, user, rol, hash, JSON.stringify(applyRolePermDefaults(rol, perms)), asesorCampana || null, nowStr());
     const row = db.prepare('SELECT * FROM users WHERE id = ?').get(info.lastInsertRowid);
     logEvent('CREADO', row, actorLabel(req.actor), `Rol: ${rol}`);
-    res.status(201).json(toPublicUser(row));
+    res.status(201).json(cuentaPara(req.actor, row));
   })
 );
 
@@ -227,12 +235,11 @@ router.put(
       return res.status(403).json({ error: 'Solo un administrador completo puede editar un usuario ADMIN o AUX_ADMIN' });
     }
     if (!puedeGestionarRol(req.actor, row.rol)) return res.status(403).json({ error: ERROR_ROL_DELEGADO }); // S2
+    if (noEsLaQueVio(req, res, row)) return; // 2/1/2027
     const { nombre, user, rol, password, perms, asesorCampana } = req.body;
     if (user && String(user).toLowerCase() === String(MASTER_ADMIN_USER).toLowerCase()) return res.status(400).json({ error: 'Nombre de usuario reservado' }); // Fase 310
-    if (user) {
-      const dupe = db.prepare('SELECT id FROM users WHERE user = ? COLLATE NOCASE AND id != ?').get(user, id); // Fase 310
-      if (dupe) return res.status(409).json({ error: 'Ese usuario ya existe' });
-    }
+    const repetido = () => !!user && !!db.prepare('SELECT id FROM users WHERE user = ? COLLATE NOCASE AND id != ?').get(user, id); // Fase 310
+    if (repetido()) return res.status(409).json({ error: 'Ese usuario ya existe' });
     if (rol !== undefined) {
       // Nadie cambia su propio rol por esta via -- ni siquiera un admin
       // completo (evita un auto-bloqueo o una auto-escalada sin que otra
@@ -274,7 +281,15 @@ router.put(
       if (!puedeAsignarCampana(req.actor, asesorCampana)) return res.status(403).json({ error: ERROR_CAMPANA_ASESOR });
     }
 
-    const newHash = password ? await hashContrasena(password) : row.password_hash;
+    let newHash = row.password_hash;
+    if (password) {
+      newHash = await hashContrasena(password);
+      // 2/1/2027: cifrar toma un momento, y mientras tanto otro administrador pudo guardar. Se vuelve a mirar; de aquí a la escritura no hay más esperas.
+      const ahora = db.prepare('SELECT * FROM users WHERE id = ?').get(id);
+      if (!ahora) return res.status(404).json({ error: 'Usuario no encontrado' });
+      if (noEsLaQueVio(req, res, ahora)) return;
+      if (repetido()) return res.status(409).json({ error: 'Ese usuario ya existe' });
+    }
     const effectiveRol = rol ?? row.rol;
     const basePerms = perms ?? JSON.parse(row.perms || '{}');
     db.prepare(
@@ -293,10 +308,10 @@ router.put(
       password && req.actor.id !== id ? 1 : 0,
       id
     );
-    const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(id);
+    const updated = anotarCambio(db, row, req.actor, !!password);
     logEvent('EDITADO', updated, actorLabel(req.actor), 'Datos actualizados');
     if (password) logEvent('PASSWORD', updated, actorLabel(req.actor), 'Contrasena cambiada'); // que cambió, quién y cuándo; nunca cuál es
-    res.json(toPublicUser(updated));
+    res.json(cuentaPara(req.actor, updated));
   })
 );
 
@@ -320,6 +335,7 @@ router.put(
     }
     if (!puedeGestionarRol(req.actor, row.rol)) return res.status(403).json({ error: ERROR_ROL_DELEGADO }); // S2
     const hash = await hashContrasena(req.body.password);
+    if (!db.prepare('SELECT 1 FROM users WHERE id = ?').get(id)) return res.status(404).json({ error: 'Usuario no encontrado' }); // la borraron mientras se cifraba
     // Fase 113 (tema B): un reseteo de admin tambien invalida los tokens ya
     // emitidos de ese usuario -- igual que el cambio de contrasena propio
     // (routes/auth.js), solo que aqui quien cambia la contrasena NO es quien
@@ -330,7 +346,8 @@ router.put(
     const debeCambiar = req.actor.id !== id ? 1 : 0;
     db.prepare('UPDATE users SET password_hash = ?, token_version = token_version + 1, debe_cambiar_password = MAX(debe_cambiar_password, ?) WHERE id = ?').run(hash, debeCambiar, id);
     logEvent('PASSWORD', row, actorLabel(req.actor), 'Contrasena cambiada');
-    res.json({ ok: true });
+    // No pide versión: pone una contraseña nueva a propósito y no toca nada más. Sí cuenta como cambio para quien tenga la cuenta abierta.
+    res.json({ ok: true, version: versionCuenta(anotarCambio(db, row, req.actor, true)) });
   })
 );
 
@@ -339,6 +356,7 @@ router.put(
   requireAuth,
   requirePermission('suspenderUsuarios'),
   validate(schemas.idParamSchema, 'params'),
+  validate(schemas.versionCuentaBody),
   wrap((req, res) => {
     const id = req.params.id;
     const row = db.prepare('SELECT * FROM users WHERE id = ?').get(id);
@@ -352,6 +370,7 @@ router.put(
       return res.status(403).json({ error: 'Solo un administrador completo puede suspender o activar un usuario ADMIN o AUX_ADMIN' });
     }
     if (!puedeGestionarRol(req.actor, row.rol)) return res.status(403).json({ error: ERROR_ROL_DELEGADO }); // S2
+    if (noEsLaQueVio(req, res, row)) return; // 2/1/2027: con dos personas suspendiendo a la vez, la segunda la volvía a activar
     const newActive = row.active ? 0 : 1;
     // Fase 151: en produccion, una cuenta de ejemplo con su contrasena
     // publica (suspendida por la red de la Fase 110) no se reactiva hasta
@@ -361,7 +380,7 @@ router.put(
     }
     db.prepare('UPDATE users SET active = ? WHERE id = ?').run(newActive, id);
     logEvent(newActive ? 'ACTIVADO' : 'SUSPENDIDO', row, actorLabel(req.actor), '');
-    res.json({ ok: true, active: !!newActive });
+    res.json({ ok: true, active: !!newActive, version: versionCuenta(anotarCambio(db, row, req.actor)) });
   })
 );
 
@@ -387,6 +406,7 @@ router.put(
       return res.status(403).json({ error: 'Solo un administrador completo puede cambiar los permisos de un usuario ADMIN o AUX_ADMIN' });
     }
     if (!puedeGestionarRol(req.actor, row.rol)) return res.status(403).json({ error: ERROR_ROL_DELEGADO }); // S2
+    if (noEsLaQueVio(req, res, row)) return; // 2/1/2027
     if (!permsGestionSinCambio(req.actor, req.body.perms, JSON.parse(row.perms || '{}'))) {
       return res.status(403).json({ error: ERROR_PERMS_GESTION });
     }
@@ -400,7 +420,7 @@ router.put(
 
     db.prepare('UPDATE users SET perms = ? WHERE id = ?').run(JSON.stringify(applyRolePermDefaults(row.rol, req.body.perms)), id); // Fase 291
     logEvent('PERMISOS', row, actorLabel(req.actor), 'Permisos actualizados');
-    res.json({ ok: true });
+    res.json({ ok: true, version: versionCuenta(anotarCambio(db, row, req.actor)) });
   })
 );
 
@@ -409,6 +429,7 @@ router.delete(
   requireAuth,
   requirePermission('eliminarUsuarios'),
   validate(schemas.idParamSchema, 'params'),
+  validate(schemas.versionCuentaBody),
   wrap((req, res) => {
     const id = req.params.id;
     const row = db.prepare('SELECT * FROM users WHERE id = ?').get(id);
@@ -421,6 +442,7 @@ router.delete(
       return res.status(403).json({ error: 'Solo un administrador completo puede eliminar un usuario ADMIN o AUX_ADMIN' });
     }
     if (!puedeGestionarRol(req.actor, row.rol)) return res.status(403).json({ error: ERROR_ROL_DELEGADO }); // S2
+    if (noEsLaQueVio(req, res, row)) return; // 2/1/2027: no se elimina una cuenta que ya no es la que se vio
     db.prepare('DELETE FROM users WHERE id = ?').run(id);
     logEvent('ELIMINADO', row, actorLabel(req.actor), '');
     res.json({ ok: true });

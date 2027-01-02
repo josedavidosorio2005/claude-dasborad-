@@ -2912,6 +2912,13 @@ runOnceMigration('users_debe_cambiar_password_v1', () => {
   db.exec(`ALTER TABLE users ADD COLUMN debe_cambiar_password INTEGER NOT NULL DEFAULT 0`);
 });
 
+// 2/1/2027 (punto 55): quién cambió cada cuenta por última vez y cuándo (ISO), para avisarle a otro administrador que la tenga abierta
+// (cuentas-version.js). Solo agrega las dos columnas, vacías hasta el primer cambio; no toca ninguna cuenta.
+runOnceMigration('users_cambiada_v1', () => {
+  db.exec(`ALTER TABLE users ADD COLUMN cambiada_at TEXT`);
+  db.exec(`ALTER TABLE users ADD COLUMN cambiada_por TEXT`);
+});
+
 runOnceMigration('historial_login_ip_ua_v1', () => {
   db.exec(`ALTER TABLE historial ADD COLUMN ip TEXT`);
   db.exec(`ALTER TABLE historial ADD COLUMN userAgent TEXT`);

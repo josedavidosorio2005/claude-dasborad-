@@ -7,7 +7,7 @@
 // contraparte de "sigue pudiendo" (nadie pierde acceso legitimo).
 const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
-const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const { request, app, db, tokenFor, MASTER_PASSWORD, conVersion } = require('./helpers');
 
 const auth = (t) => ({ Authorization: `Bearer ${t}` });
 const PW = 'Clave#Fase151x';
@@ -57,49 +57,49 @@ test('AUX_ADMIN sigue creando usuarios con permisos de modulo, campana y cliente
 });
 
 test('quien tiene gestionPermisos no puede otorgar ni quitar permisos de gestion (PUT /perms y PUT /users/:id)', async () => {
-  const r1 = await request(app).put(`/api/users/${ids.f151cal}/perms`).set(auth(tok.f151aux)).send({ perms: { Calidad: true, campana_ORLANT: true, gestionPermisos: true } });
+  const r1 = await request(app).put(`/api/users/${ids.f151cal}/perms`).set(auth(tok.f151aux)).send(conVersion(ids.f151cal, { perms: { Calidad: true, campana_ORLANT: true, gestionPermisos: true } }));
   assert.equal(r1.status, 403);
-  const r2 = await request(app).put(`/api/users/${ids.f151cal}`).set(auth(tok.f151aux)).send({ perms: { Calidad: true, campana_ORLANT: true, eliminarUsuarios: true } });
+  const r2 = await request(app).put(`/api/users/${ids.f151cal}`).set(auth(tok.f151aux)).send(conVersion(ids.f151cal, { perms: { Calidad: true, campana_ORLANT: true, eliminarUsuarios: true } }));
   assert.equal(r2.status, 403);
   // Pero sigue cambiando permisos de modulo/campana
-  const r3 = await request(app).put(`/api/users/${ids.f151cal}/perms`).set(auth(tok.f151aux)).send({ perms: { Calidad: true, campana_ORLANT: true, campana_MOBILIZE: true } });
+  const r3 = await request(app).put(`/api/users/${ids.f151cal}/perms`).set(auth(tok.f151aux)).send(conVersion(ids.f151cal, { perms: { Calidad: true, campana_ORLANT: true, campana_MOBILIZE: true } }));
   assert.equal(r3.status, 200);
-  const r4 = await request(app).put(`/api/users/${ids.f151cal}`).set(auth(tok.f151aux)).send({ perms: { Calidad: true, campana_ORLANT: true } });
+  const r4 = await request(app).put(`/api/users/${ids.f151cal}`).set(auth(tok.f151aux)).send(conVersion(ids.f151cal, { perms: { Calidad: true, campana_ORLANT: true } }));
   assert.equal(r4.status, 200);
 });
 
 test('el admin sigue otorgando permisos de gestion', async () => {
-  const r = await request(app).put(`/api/users/${ids.f151nuevo}/perms`).set(auth(admin)).send({ perms: { crearUsuarios: true } });
+  const r = await request(app).put(`/api/users/${ids.f151nuevo}/perms`).set(auth(admin)).send(conVersion(ids.f151nuevo, { perms: { crearUsuarios: true } }));
   assert.equal(r.status, 200);
   // y un AUX puede editar a esa persona sin tocar ese permiso (queda igual)
-  const r2 = await request(app).put(`/api/users/${ids.f151nuevo}`).set(auth(tok.f151aux)).send({ perms: { crearUsuarios: true, Calidad: true } });
+  const r2 = await request(app).put(`/api/users/${ids.f151nuevo}`).set(auth(tok.f151aux)).send(conVersion(ids.f151nuevo, { perms: { crearUsuarios: true, Calidad: true } }));
   assert.equal(r2.status, 200);
 });
 
 test('un no-admin no puede suspender, eliminar ni cambiar permisos de una cuenta ADMIN', async () => {
-  assert.equal((await request(app).put(`/api/users/${ids.psuarez}/active`).set(auth(tok.f151aux))).status, 403);
-  assert.equal((await request(app).delete(`/api/users/${ids.psuarez}`).set(auth(tok.f151aux))).status, 403);
-  assert.equal((await request(app).put(`/api/users/${ids.psuarez}/perms`).set(auth(tok.f151aux)).send({ perms: { Calidad: true } })).status, 403);
+  assert.equal((await request(app).put(`/api/users/${ids.psuarez}/active`).set(auth(tok.f151aux)).send(conVersion(ids.psuarez))).status, 403);
+  assert.equal((await request(app).delete(`/api/users/${ids.psuarez}`).set(auth(tok.f151aux)).send(conVersion(ids.psuarez))).status, 403);
+  assert.equal((await request(app).put(`/api/users/${ids.psuarez}/perms`).set(auth(tok.f151aux)).send(conVersion(ids.psuarez, { perms: { Calidad: true } }))).status, 403);
   const row = db.prepare('SELECT active FROM users WHERE id = ?').get(ids.psuarez);
   assert.equal(row.active, 1);
 });
 
 test('nadie se suspende ni se elimina a si mismo', async () => {
-  assert.equal((await request(app).put(`/api/users/${ids.f151aux}/active`).set(auth(tok.f151aux))).status, 403);
-  assert.equal((await request(app).delete(`/api/users/${ids.f151aux}`).set(auth(tok.f151aux))).status, 403);
+  assert.equal((await request(app).put(`/api/users/${ids.f151aux}/active`).set(auth(tok.f151aux)).send(conVersion(ids.f151aux))).status, 403);
+  assert.equal((await request(app).delete(`/api/users/${ids.f151aux}`).set(auth(tok.f151aux)).send(conVersion(ids.f151aux))).status, 403);
 });
 
 test('AUX_ADMIN sigue suspendiendo, activando y eliminando usuarios comunes', async () => {
-  const s = await request(app).put(`/api/users/${ids.f151nuevo}/active`).set(auth(tok.f151aux));
+  const s = await request(app).put(`/api/users/${ids.f151nuevo}/active`).set(auth(tok.f151aux)).send(conVersion(ids.f151nuevo));
   assert.equal(s.status, 200);
   assert.equal(s.body.active, false);
-  assert.equal((await request(app).put(`/api/users/${ids.f151nuevo}/active`).set(auth(tok.f151aux))).body.active, true);
-  assert.equal((await request(app).delete(`/api/users/${ids.f151nuevo}`).set(auth(tok.f151aux))).status, 200);
+  assert.equal((await request(app).put(`/api/users/${ids.f151nuevo}/active`).set(auth(tok.f151aux)).send(conVersion(ids.f151nuevo))).body.active, true);
+  assert.equal((await request(app).delete(`/api/users/${ids.f151nuevo}`).set(auth(tok.f151aux)).send(conVersion(ids.f151nuevo))).status, 200);
 });
 
 test('el admin sigue suspendiendo y reactivando una cuenta ADMIN', async () => {
-  assert.equal((await request(app).put(`/api/users/${ids.psuarez}/active`).set(auth(admin))).body.active, false);
-  assert.equal((await request(app).put(`/api/users/${ids.psuarez}/active`).set(auth(admin))).body.active, true);
+  assert.equal((await request(app).put(`/api/users/${ids.psuarez}/active`).set(auth(admin)).send(conVersion(ids.psuarez))).body.active, false);
+  assert.equal((await request(app).put(`/api/users/${ids.psuarez}/active`).set(auth(admin)).send(conVersion(ids.psuarez))).body.active, true);
 });
 
 // ── H-05: lista de usuarios ──

@@ -104,8 +104,16 @@ function registrarModulosPrueba(campana, modulos) {
   db.prepare('UPDATE clientes_registro SET modulos = ?, updatedAt = ? WHERE nombre = ?').run(JSON.stringify(act.concat(modulos.filter((m) => !act.includes(m)))), ahora, campana);
 }
 
+// Desde el 2/1/2027, para cambiar una cuenta hay que devolver la `version` que se vio (cuentas-version.js). Las pruebas que no tratan de eso la
+// toman de la base: conVersion(id, { nombre: 'X' }).
+function conVersion(id, cuerpo) {
+  const fila = db.prepare('SELECT * FROM users WHERE id = ?').get(id);
+  return { ...cuerpo, version: fila ? require('../cuentas-version').versionCuenta(fila) : undefined };
+}
+
 module.exports = {
   registrarModulosPrueba,
+  conVersion,
   app,
   db,
   request,

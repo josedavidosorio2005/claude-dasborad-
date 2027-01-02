@@ -7,7 +7,7 @@
 const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
 const bcrypt = require('bcryptjs');
-const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const { request, app, db, tokenFor, MASTER_PASSWORD, conVersion } = require('./helpers');
 
 const H = (t) => ({ Authorization: 'Bearer ' + t });
 const AUR = 'CLINICA AURORA';
@@ -72,7 +72,7 @@ test('usuarios: crear o renombrar a un nombre que ya existe con otras mayusculas
   assert.equal((await nuevo('PRUEBA_abc_310')).status, 409);
   const otro = await nuevo('Otro_Usuario_310');
   assert.equal(otro.status, 201, JSON.stringify(otro.body));
-  assert.equal((await request(app).put('/api/users/' + otro.body.id).set(H(admin)).send({ user: 'prueba_ABC_310' })).status, 409, 'renombrar a un duplicado');
-  assert.equal((await request(app).put('/api/users/' + otro.body.id).set(H(admin)).send({ user: 'OTRO_usuario_310' })).status, 200, 'cambiar las mayusculas de su propio nombre si se puede');
+  assert.equal((await request(app).put('/api/users/' + otro.body.id).set(H(admin)).send(conVersion(otro.body.id, { user: 'prueba_ABC_310' }))).status, 409, 'renombrar a un duplicado');
+  assert.equal((await request(app).put('/api/users/' + otro.body.id).set(H(admin)).send(conVersion(otro.body.id, { user: 'OTRO_usuario_310' }))).status, 200, 'cambiar las mayusculas de su propio nombre si se puede');
   assert.equal((await nuevo('ADMIN')).status, 400);
 });

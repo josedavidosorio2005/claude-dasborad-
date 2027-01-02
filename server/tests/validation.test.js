@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { request, app, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const { request, app, tokenFor, MASTER_PASSWORD, conVersion } = require('./helpers');
 const { schemas } = require('../validation');
 
 const auth = (t) => ({ Authorization: `Bearer ${t}` });
@@ -67,7 +67,7 @@ test('payload valido -> 201', async () => {
     .set(auth(t))
     .send({ ...base, user: 'okuser_' + Date.now() });
   assert.equal(res.status, 201);
-  await request(app).delete(`/api/users/${res.body.id}`).set(auth(t));
+  await request(app).delete(`/api/users/${res.body.id}`).set(auth(t)).send(conVersion(res.body.id));
 });
 
 // Fase 130 (hallazgo real): el archivo real de Calidad de Edwin trae notas de

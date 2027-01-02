@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { request, app, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const { request, app, tokenFor, MASTER_PASSWORD, conVersion } = require('./helpers');
 
 const auth = (t) => ({ Authorization: `Bearer ${t}` });
 const MES = '2026-06';
@@ -98,7 +98,7 @@ test('Fase 72 (H1): tener cargarDatos NO da lectura del dashboard de un cliente 
   assert.equal(carga.status, 403, JSON.stringify(carga.body));
 
   // Y si se le da el permiso de cliente/campana correspondiente, ya si puede leer Y subir.
-  await request(app).put('/api/users/' + loader.id + '/perms').set(auth(admin)).send({ perms: { Calidad: true, cargarDatos: true, campana_ORLANT: true } });
+  await request(app).put('/api/users/' + loader.id + '/perms').set(auth(admin)).send(conVersion(loader.id, { perms: { Calidad: true, cargarDatos: true, campana_ORLANT: true } }));
   const dashConAcceso = await request(app).get('/api/dashboard/ORLANT').set(auth(loader.token));
   assert.equal(dashConAcceso.status, 200);
   const cargaConAcceso = await request(app)
@@ -135,7 +135,7 @@ test('Fase 81 / S10: GET /dashboard/cargas no manda nada de un cliente sin clien
   assert.ok(!sinAcceso.body.some((c) => c.cliente === 'MOBILIZE'), 'ninguna carga de MOBILIZE');
 
   // Con acceso al cliente, el contenido completo SI viaja (nada cambia para el flujo normal).
-  await request(app).put('/api/users/' + loader.id + '/perms').set(auth(admin)).send({ perms: { Calidad: true, cargarDatos: true, ['campana_MOBILIZE']: true } });
+  await request(app).put('/api/users/' + loader.id + '/perms').set(auth(admin)).send(conVersion(loader.id, { perms: { Calidad: true, cargarDatos: true, ['campana_MOBILIZE']: true } }));
   const conAcceso = await request(app).get('/api/dashboard/cargas?cliente=' + encodeURIComponent('MOBILIZE')).set(auth(loader.token));
   const fila2 = conAcceso.body.find((c) => c.id === c1.body.id);
   assert.equal(fila2.filas.length, 1, 'con acceso, el contenido si debe viajar completo');
@@ -208,7 +208,7 @@ test('cambiar el rol de un usuario a REPORTES le agrega cargarDatos (feedback Ed
   const antes = await request(app).get('/api/users').set(auth(admin));
   assert.notEqual((antes.body.find((x) => x.id === u.id).perms || {}).cargarDatos, true);
 
-  const upd = await request(app).put('/api/users/' + u.id).set(auth(admin)).send({ rol: 'REPORTES' });
+  const upd = await request(app).put('/api/users/' + u.id).set(auth(admin)).send(conVersion(u.id, { rol: 'REPORTES' }));
   assert.equal(upd.status, 200);
   assert.equal(upd.body.perms.cargarDatos, true, 'al pasar a REPORTES debe ganar cargarDatos');
 });

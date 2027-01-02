@@ -8,7 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const express = require('express');
 const { z } = require('zod');
-const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const { request, app, db, tokenFor, MASTER_PASSWORD, conVersion } = require('./helpers');
 const config = require('../config');
 const { validate } = require('../validation');
 
@@ -80,8 +80,8 @@ test('reactivar: el bloqueo de cuentas de ejemplo es solo de produccion (fuera d
   assert.ok(src.includes('newActive === 1 && config.isProduction && db.tieneContrasenaDeEjemplo(row)'));
   assert.equal(config.isProduction, false);
   const row = db.prepare("SELECT * FROM users WHERE user = 'agomez'").get();
-  await request(app).put(`/api/users/${row.id}/active`).set(auth(admin)); // suspende
-  const reactivada = await request(app).put(`/api/users/${row.id}/active`).set(auth(admin));
+  await request(app).put(`/api/users/${row.id}/active`).set(auth(admin)).send(conVersion(row.id)); // suspende
+  const reactivada = await request(app).put(`/api/users/${row.id}/active`).set(auth(admin)).send(conVersion(row.id));
   assert.equal(reactivada.status, 200);
   assert.equal(reactivada.body.active, true);
 });

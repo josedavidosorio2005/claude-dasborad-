@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { request, app, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const { request, app, tokenFor, MASTER_PASSWORD, conVersion } = require('./helpers');
 
 const auth = (t) => ({ Authorization: `Bearer ${t}` });
 
@@ -28,14 +28,14 @@ test('POST /api/users (respuesta de creacion) no filtra hashes', async () => {
     .send({ nombre: 'Sin Fuga', user: 'sinfuga_' + Date.now(), password: 'ClaveSegura123', rol: 'CALIDAD', perms: {} });
   assert.equal(res.status, 201);
   assertNoSecrets(res, 'POST /api/users');
-  await request(app).delete(`/api/users/${res.body.id}`).set(auth(t));
+  await request(app).delete(`/api/users/${res.body.id}`).set(auth(t)).send(conVersion(res.body.id));
 });
 
 test('PUT /api/users/:id no filtra hashes', async () => {
   const t = await tokenFor('admin', MASTER_PASSWORD);
   const list = await request(app).get('/api/users').set(auth(t));
   const id = list.body[0].id;
-  const res = await request(app).put(`/api/users/${id}`).set(auth(t)).send({ password: 'RotarClave789' });
+  const res = await request(app).put(`/api/users/${id}`).set(auth(t)).send(conVersion(id, { password: 'RotarClave789' }));
   assert.equal(res.status, 200);
   assertNoSecrets(res, 'PUT /api/users/:id');
 });
