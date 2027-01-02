@@ -109,14 +109,18 @@ test('sin decir qué versión se vio no se guarda nada: una página abierta desd
 test('una contraseña puesta por otro administrador también avisa; lo que hace la propia persona, no', async () => {
   const c = await cuenta();
   const clave = await cambia('put', c.id + '/password', beto, { password: PW + '2' });
-  assert.deepEqual([clave.status, clave.body.version === c.version], [200, false]);
+  assert.deepEqual([clave.status, clave.body.cuenta.version === c.version], [200, false]);
   const r = await cambia('put', c.id, ana, { nombre: 'X', version: c.version });
   assert.deepEqual([r.status, r.body.cambio.por, JSON.stringify(r.body).includes('password')], [409, 'Beto Ejemplo', false]);
   // La persona entra y cambia su propia contraseña: no es otro administrador, y guardar el nombre no la pisa.
   const t = (await request(app).post('/api/auth/login').send({ user: c.user, password: PW + '2' })).body.token;
   assert.equal((await request(app).put('/api/auth/password').set(H(t)).send({ currentPassword: PW + '2', newPassword: PW + '3' })).status, 200);
-  const ok = await cambia('put', c.id, ana, { nombre: 'Nombre Nuevo', version: clave.body.version });
+  const ok = await cambia('put', c.id, ana, { nombre: 'Nombre Nuevo', version: clave.body.cuenta.version });
   assert.equal(ok.status, 200, JSON.stringify(ok.body));
+  // Ese botón no compara versiones, así que devuelve la cuenta entera: si Beto cambió algo antes, Ana recibe la versión nueva CON lo de Beto.
+  const d = await cuenta(); await cambia('put', d.id + '/perms', beto, { perms: { Calidad: true, campana_MOBILIZE: true }, version: d.version });
+  const r2 = (await cambia('put', d.id + '/password', ana, { password: PW + '4' })).body.cuenta;
+  assert.deepEqual([r2.perms.campana_MOBILIZE, r2.version], [true, versionCuenta(fila(d.id))]);
 });
 
 test('guardar sin cambiar nada no le avisa a nadie; un ajuste de la plataforma sí, sin culpar a nadie', async () => {
@@ -237,9 +241,9 @@ test('pantalla: si la otra persona la eliminó, lo dice y la quita de la lista; 
 });
 
 test('pantalla: suspender, cambiar la contraseña y eliminar mandan la versión y se quedan con la nueva', async () => {
-  let v = 1; const p = pantalla([suya()], (m, u, b) => { if (b.version && b.version !== 'v' + v) throw choque(suya({ version: 'v' + v, active: false })); return { ok: true, active: false, version: 'v' + ++v }; });
+  let v = 1; const p = pantalla([suya()], (m, u, b) => { if (b.version && b.version !== 'v' + v) throw choque(suya({ version: 'v' + v, active: false })); ++v; return u.endsWith('/password') ? { ok: true, cuenta: suya({ version: 'v' + v, perms: { Calidad: true, cargarDatos: true } }) } : { ok: true, active: false, version: 'v' + v }; });
   p.el('pass-id').value = '45'; p.el('pass-new').value = p.el('pass-confirm').value = 'Inventada#9'; p.el('pass-new').parentNode = p.el('pass-confirm').parentNode = { querySelector: () => ({}) };
-  p.sb.limpiarModalPass = () => {}; await p.sb.savePass(); await p.sb.toggleActive(45);
+  p.sb.limpiarModalPass = () => {}; await p.sb.savePass(); assert.equal(p.sb.users[0].perms.cargarDatos, true, 'con la versión nueva llega también lo que otra persona había cambiado'); await p.sb.toggleActive(45);
   assert.deepEqual(p.enviados.map((e) => [e[1], e[2].version]), [['/users/45/password', undefined], ['/users/45/active', 'v2']]);
   v = 9; await p.sb.toggleActive(45);
   assert.deepEqual([p.avisos.at(-1)[1], p.sb.users[0].active, p.sb.users[0].version], ['error', false, 'v9'], 'no la vuelve a activar: muestra cómo está');

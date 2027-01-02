@@ -190,12 +190,12 @@ async function muPonerAlDia(id){
   openEditModal(id);
 }
 // La cuenta cambió: no se guardó nada y la ventana sigue como estaba. Se dice quién y cuándo, qué cambió y qué había escrito esta persona.
-function muMostrarChoque(d, escrito){
-  var nombres=_usersNombres(), mio=usuariosDiferencias(_muVista, Object.assign({}, _muVista, escrito), nombres);
+function muMostrarChoque(d, escrito, vista){
+  var nombres=_usersNombres(), mio=usuariosDiferencias(vista, Object.assign({}, vista, escrito), nombres);
   if(escrito.password){ mio.notas=[['Contraseña','la que escribiste sigue en su casilla']]; mio.hay=true; }
   _muChoque={ actual:d.actual, mio:mio };
   muAviso('<p class="mu-aviso-titulo">'+esc(d.error)+'</p>'+
-    usuariosDiferenciasHtml('Lo que cambió', usuariosDiferencias(_muVista, d.actual, nombres), ['Ahora tiene','Ya no tiene'], 'Un dato que no se ve en esta ventana, como la contraseña.', esc)+
+    usuariosDiferenciasHtml('Lo que cambió', usuariosDiferencias(vista, d.actual, nombres), ['Ahora tiene','Ya no tiene'], 'Un dato que no se ve en esta ventana, como la contraseña.', esc)+
     usuariosDiferenciasHtml('Lo que tú escribiste', mio, ['Marcaste','Quitaste'], 'Nada: la cuenta seguía como la abriste.', esc)+
     '<button type="button" class="btn-sm btn-edit" data-onclick="muCargarActual()">Cargar la versión actual</button>');
 }
@@ -210,13 +210,13 @@ function muCargarActual(){
     usuariosDiferenciasHtml('Lo que habías escrito', c.mio, ['Habías marcado','Habías quitado'], 'Nada: puedes cerrar la ventana.', esc)+
     (c.mio.hay?'<p>Si todavía hace falta, vuelve a ponerlo y guarda.</p>':''));
 }
+function _usersReemplazar(a){ ensurePerms(a); users=users.map(function(x){return x.id===a.id?a:x;}); }
 // Respuesta a un cambio que no se guardó porque la cuenta ya no es la que se veía, o ya no existe: la lista queda con lo que hay ahora.
 // Devuelve qué decir, o null si fue otro error.
 function usersPonerAlDia(e, id){
   var texto=null;
   if(e.status===409 && e.data && e.data.actual){
-    var a=e.data.actual; ensurePerms(a);
-    users=users.map(function(x){return x.id===a.id?a:x;}); texto=e.message;
+    _usersReemplazar(e.data.actual); texto=e.message;
   } else if(e.status===404){
     users=users.filter(function(x){return x.id!==id;}); texto='Esa cuenta ya no existe: otra persona la eliminó. No se guardó nada.';
   } else return null;
@@ -591,7 +591,7 @@ async function saveUserModal(){
     }catch(e){
       var dice=usersPonerAlDia(e, id); // 2/1/2027: otra persona la cambió o la eliminó
       if(!dice){ showToast(e.message, 'error'); return; }
-      if(e.data && e.data.actual) muMostrarChoque(e.data, payload);
+      if(e.data && e.data.actual) muMostrarChoque(e.data, payload, vista);
       else muAviso('<p class="mu-aviso-titulo">'+esc(dice)+'</p>');
     }
   }
@@ -636,7 +636,7 @@ async function savePass(){
   var btnP=document.querySelector('#modal-pass .btn-primary');
   try{
     var r=await withButtonLoading(btnP,'Cambiando...',function(){ return apiRequest('PUT','/users/'+id+'/password',{password:np}); });
-    var u=users.find(function(x){return x.id===id;}); if(u && r) u.version=r.version; // este cambio es propio: no debe avisar después
+    if(r && r.cuenta) _usersReemplazar(r.cuenta); // la cuenta como quedó: este cambio es propio y no debe avisar después
     closeModal('modal-pass');
     showToast('Contraseña actualizada');
   }catch(e){ showToast(e.message, 'error'); }

@@ -346,8 +346,9 @@ router.put(
     const debeCambiar = req.actor.id !== id ? 1 : 0;
     db.prepare('UPDATE users SET password_hash = ?, token_version = token_version + 1, debe_cambiar_password = MAX(debe_cambiar_password, ?) WHERE id = ?').run(hash, debeCambiar, id);
     logEvent('PASSWORD', row, actorLabel(req.actor), 'Contrasena cambiada');
-    // No pide versión: pone una contraseña nueva a propósito y no toca nada más. Sí cuenta como cambio para quien tenga la cuenta abierta.
-    res.json({ ok: true, version: versionCuenta(anotarCambio(db, row, req.actor, true)) });
+    // No pide versión: pone una contraseña nueva a propósito y no toca nada más. Sí cuenta como cambio para quien tenga la cuenta abierta. Como no se
+    // comparó, devuelve la cuenta entera y no solo la versión: una versión nueva con permisos viejos en la pantalla dejaría pisar a otra persona.
+    res.json({ ok: true, cuenta: cuentaPara(req.actor, anotarCambio(db, row, req.actor, true)) });
   })
 );
 
