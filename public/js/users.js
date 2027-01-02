@@ -159,9 +159,6 @@ function openCreateModal(){
 // El servidor no guarda sobre una cuenta que ya no es la que se vio (server/cuentas-version.js). _muVista es la cuenta como estaba al abrir la
 // ventana: con su `version` se guarda, y contra ella se ve qué cambió la otra persona y qué había escrito esta.
 var _muVista=null, _muChoque=null, _muTocada=false;
-['input','click'].forEach(function(ev){ // ya escribió o marcó algo en la ventana
-  document.getElementById('modal-user').addEventListener(ev,function(e){ if(ev==='input' || (e.target.closest && e.target.closest('.marcar-todo'))) _muTocada=true; });
-});
 function _usersNombres(){ // los nombres de los permisos, como salen en las casillas
   var n={roles:RL};
   DASH_MODULES.forEach(function(m){n[m.key]='Módulo '+m.label;});
@@ -612,7 +609,10 @@ function limpiarModalPass(){
 ['modal-user','modal-pass','modal-delete'].forEach(function(id){
   document.getElementById(id).addEventListener('click',function(e){if(e.target===this)closeModal(id);});
 });
+// Ya escribió o marcó algo en la ventana: no se vuelve a llenar sola (muPonerAlDia).
+document.getElementById('modal-user').addEventListener('input',function(){ _muTocada=true; });
 document.getElementById('modal-user').addEventListener('click',function(e){
+  if(e.target.closest && e.target.closest('.marcar-todo')) _muTocada=true;
   if(e.target===this) closeUserModal();
 });
 
