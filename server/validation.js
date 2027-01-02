@@ -125,8 +125,14 @@ const createUserBody = z.object({
   asesorCampana: asesorCampanaSchema,
 });
 
+// 2/1/2027 (punto 55): la versión de la cuenta que vio quien la cambia (cuentas-version.js). Aquí es opcional para que el permiso se revise antes;
+// sin ella, routes/usuarios.js no guarda.
+const versionCuentaSchema = z.string().max(80).optional();
+const versionCuentaBody = z.object({ version: versionCuentaSchema }).default({});
+
 const updateUserBody = z
   .object({
+    version: versionCuentaSchema,
     nombre: nombreSchema.optional(),
     user: userSchema.optional(),
     rol: rolSchema.optional(),
@@ -134,7 +140,7 @@ const updateUserBody = z
     perms: permsSchema.optional(),
     asesorCampana: asesorCampanaSchema,
   })
-  .refine((b) => Object.keys(b).length > 0, { message: 'Nada que actualizar' });
+  .refine((b) => Object.keys(b).some((k) => k !== 'version'), { message: 'Nada que actualizar' });
 
 const changePasswordBody = z.object({
   password: passwordSchema,
@@ -150,6 +156,7 @@ const changeOwnPasswordBody = z.object({
 });
 
 const updatePermsBody = z.object({
+  version: versionCuentaSchema,
   perms: permsSchema,
 });
 
@@ -1884,6 +1891,7 @@ module.exports = {
     changePasswordBody,
     changeOwnPasswordBody,
     updatePermsBody,
+    versionCuentaBody,
     idParamSchema,
     createMonitoreoBody,
     updateMonitoreoBody,

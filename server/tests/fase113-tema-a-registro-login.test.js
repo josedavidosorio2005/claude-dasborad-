@@ -2,7 +2,7 @@
 // aviso de seguridad al admin.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { request, app, login, tokenFor, MASTER_PASSWORD, SEED, db } = require('./helpers');
+const { request, app, login, tokenFor, MASTER_PASSWORD, SEED, db, conVersion } = require('./helpers');
 
 const auth = (t) => ({ Authorization: `Bearer ${t}` });
 
@@ -68,7 +68,7 @@ test('login fallido contra una cuenta suspendida queda registrado como "Usuario 
   const target = list.body.find((u) => u.user === 'agomez');
   assert.ok(target);
 
-  await request(app).put(`/api/users/${target.id}/active`).set(auth(adminToken)); // suspende
+  await request(app).put(`/api/users/${target.id}/active`).set(auth(adminToken)).send(conVersion(target.id)); // suspende
   const res = await login('agomez', SEED.agomez);
   assert.equal(res.status, 401); // Fase 151: 401 generico
 
@@ -76,7 +76,7 @@ test('login fallido contra una cuenta suspendida queda registrado como "Usuario 
   assert.equal(h.accion, 'LOGIN_FALLIDO');
   assert.equal(h.detalle, 'Usuario suspendido');
 
-  await request(app).put(`/api/users/${target.id}/active`).set(auth(adminToken)); // reactiva
+  await request(app).put(`/api/users/${target.id}/active`).set(auth(adminToken)).send(conVersion(target.id)); // reactiva
 });
 
 test('"Ultimo ingreso" (lastLogin) se actualiza tras un login exitoso y es visible solo para admin completo', async () => {

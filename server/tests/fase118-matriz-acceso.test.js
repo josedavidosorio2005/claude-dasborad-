@@ -58,6 +58,7 @@ setEnvDefault('LOGIN_RATE_LIMIT_MAX', '1000000');
 
 const { createApp } = require('../server');
 const db = require('../db');
+const { versionCuenta } = require('../cuentas-version');
 const { seedUsers } = require('../scripts/seed-demo-lib/users');
 
 const app = createApp();
@@ -188,7 +189,8 @@ declarar(['GET /orlant/totales/hay', 'GET /orlant/totales/correo', 'GET /orlant/
 // cargarDatos y supervisor de ORLANT. Probado rol por rol en faseEQ2-equidad-profesionales.test.js.
 declarar(['GET /orlant/equidad/estado', 'GET /orlant/equidad/hay', 'GET /orlant/equidad/resumen', 'POST /orlant/equidad/cargas/:grupo', 'PUT /orlant/equidad/entidades', 'PUT /orlant/equidad/opciones'], 'skip'); // opciones: solo admin (faseEQ3)
 // Fase W10: la entrada B1 (POST /api/wolkvox/agente/flujo) se retiró con la réplica de MOBILIZE.
-declarar(['PUT /auth/password', 'POST /auth/logout', 'POST /auth/renovar' /* Fase CAL1 */, 'GET /seed-demo/estado', 'GET /guia-uso'], 'open');
+declarar(['PUT /auth/password', 'POST /auth/logout', 'POST /auth/renovar' /* Fase CAL1 */, 'POST /auth/pase' /* 31/12/2026: el de su propia sesión */, 'GET /seed-demo/estado', 'GET /guia-uso'], 'open');
+declarar(['POST /auth/retomar'], 'skip'); // 31/12/2026: entra con el pase, no con un token. Probado en sesion-recargar-31dic.test.js.
 declarar(['GET /users'], 'open'); // ver routes/usuarios.js: perms/lastLogin se redactan adentro, no 403
 declarar(['GET /historial', 'GET /historial/total' /* 25/11: el número de la tarjeta «Eventos» */, 'GET /seguridad/alertas', 'GET /seguridad/csp-informe' /* S8, 21/12/2026 */], 'admin');
 // Fase N1 (21/11/2026): tablero nuevo de ORLANT, en prueba, solo el administrador completo.
@@ -764,8 +766,8 @@ test('Fase 118 2A / Fase 102 escalada #3: gestionPermisos NO permite auto-otorga
   // El seed no da gestionPermisos a nadie por defecto -- se lo damos a AUX_ADMIN
   // solo para esta prueba puntual (via admin), que es exactamente el escenario
   // original: "un actor CON gestionPermisos se autoedita".
-  const auxRow = db.prepare("SELECT id FROM users WHERE rol = 'AUX_ADMIN'").get();
-  const dar = await request(app).put(`/api/users/${auxRow.id}/perms`).set(auth('ADMIN')).send({ perms: { gestionPermisos: true, crearUsuarios: true, editarUsuarios: true, cambiarPassword: true, suspenderUsuarios: false, eliminarUsuarios: false } });
+  const auxRow = db.prepare("SELECT * FROM users WHERE rol = 'AUX_ADMIN'").get();
+  const dar = await request(app).put(`/api/users/${auxRow.id}/perms`).set(auth('ADMIN')).send({ version: versionCuenta(auxRow), perms: { gestionPermisos: true, crearUsuarios: true, editarUsuarios: true, cambiarPassword: true, suspenderUsuarios: false, eliminarUsuarios: false } });
   assert.equal(dar.status, 200, JSON.stringify(dar.body));
   const reLogin = await request(app).post('/api/auth/login').send({ user: 'demo_aux_admin', password: 'Demo#AUX_ADMIN2026' });
   assert.equal(reLogin.status, 200);

@@ -17,7 +17,7 @@ const V = require('../validation');
 const validar = V.validate;
 let saltar = false;
 V.validate = (...a) => { const real = validar(...a); return (req, res, next) => (saltar ? next() : real(req, res, next)); };
-const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const { request, app, db, tokenFor, MASTER_PASSWORD, conVersion } = require('./helpers');
 
 const JS = path.join(__dirname, '..', '..', 'public', 'js');
 const leer = (f) => fs.readFileSync(path.join(JS, f), 'utf8');
@@ -38,7 +38,7 @@ before(async () => {
   // Como quedan guardadas las dos cuentas: la que consulta y administra la malla del equipo, y la otra del equipo, sin clientes.
   idVe = await crear('psc_ve', { ClientesDash: true, mallaAdminSistemas: true });
   idOtra = await crear('psc_otra', { Inventario: true, mallaEquipoSistemas: true });
-  const r = await request(app).put('/api/users/' + idVe).set(H(admin)).send({ nombre: 'Persona psc_ve', user: 'psc_ve', rol: 'SISTEMAS', perms: { ClientesDash: true, mallaAdminSistemas: true, cargarDatos: false, ...todos(true) } });
+  const r = await request(app).put('/api/users/' + idVe).set(H(admin)).send(conVersion(idVe, { nombre: 'Persona psc_ve', user: 'psc_ve', rol: 'SISTEMAS', perms: { ClientesDash: true, mallaAdminSistemas: true, cargarDatos: false, ...todos(true) } }));
   assert.equal(r.status, 200, JSON.stringify(r.body));
   [ve, otra] = [await tokenFor('psc_ve', PW), await tokenFor('psc_otra', PW)];
 });

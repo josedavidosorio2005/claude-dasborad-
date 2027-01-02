@@ -65,6 +65,12 @@ function signToken(payload, opciones) {
   return jwt.decode(token).exp > tope ? firmar(Math.max(1, tope - ahora)) : token;
 }
 
+// 31/12/2026 («Recargar ahora», pase-recarga.js): el token de una sesión que ya está abierta, a partir de sus datos. Sale el mismo, letra por letra: con su
+// mismo identificador, su mismo inicio y su misma hora de vencimiento. No abre una sesión ni alarga la que hay.
+function tokenDeLaSesion(auth) {
+  return jwt.sign(auth, JWT_SECRET, { algorithm: JWT_ALGORITHM });
+}
+
 function tokenRevocado(auth) {
   if (!auth || !auth.jti) return false;
   return !!db.prepare('SELECT 1 FROM tokens_revocados WHERE jti = ?').get(auth.jti);
@@ -462,6 +468,7 @@ module.exports = {
   ROLES_VEN_TELEFONO,
   puedeVerTelefono,
   signToken,
+  tokenDeLaSesion, // 31/12/2026
   revocarToken,
   requireAuth,
   getActor,

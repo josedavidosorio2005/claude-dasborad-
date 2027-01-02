@@ -29703,6 +29703,53 @@ Pedido del usuario: la categoría por tipo de falla, quién lo pidió y quién l
 - **Comprobado en pantalla** a 375, 768 y 1440, en claro y en oscuro, con 238 pedidos inventados en doce meses: 16 comprobaciones en cada ancho.
 - **Prueba:** `tickets-soporte-tablero-31dic.test.js` (9). Con 18 daños puestos a propósito, las pruebas notan los 18. **Se revierte** con un PR que deshaga el merge; antes, mirar si hay pedidos con las tres fallas nuevas: se seguirían viendo, con su código en vez del nombre.
 
+## 31/12/2026: «Recargar ahora» conserva la sesión (v1.453.1)
+
+Pedido del usuario: que ese botón conserve la misma sesión y su misma hora de vencimiento, sin alargarla. Primero la seguridad, porque hay computadores compartidos: si alguien cierra sesión, cierra la pestaña o se le vence el tiempo, se pide la contraseña, y la siguiente persona nunca ve ni hereda la sesión anterior.
+
+- **Por qué se cerraba:** la sesión vive solo en la memoria de la página, y recargar la borra. Publicar una versión no la cierra; la cerraba ese botón.
+- **Cómo queda:** la sesión sigue sin guardarse en el navegador. Al pulsar el botón, la página pide un pase al servidor: un número al azar de 256 bits que sirve una vez, por 30 segundos y solo para esa sesión. La página nueva lo borra apenas abre, antes de usarlo, y recibe el mismo token de antes: mismo inicio, misma hora de vencimiento.
+- **Dónde está el pase:** en `sessionStorage`, que es de esa pestaña y se borra al cerrarla, el rato que tarda la recarga (uno o dos segundos; 30 como máximo). En el servidor queda solo su huella, en memoria: ni en la base, ni en los respaldos, ni en los registros. No se usa una cookie porque la verían todas las pestañas del navegador.
+- **Volver a abrir la pestaña que se cerró:** el navegador le repone lo que tenía guardado. Por eso el pase solo vale si la página se recargó; si se abrió de otra forma, se borra sin usarlo.
+- **Lo de siempre se revisa igual:** al cambiar el pase, el servidor pasa por la misma puerta que cualquier petición (`requireActor`). Cerrada, vencida, suspendida, borrada o con la contraseña cambiada: pide la contraseña. Rol y permisos se leen en ese momento.
+- **Cerrar sesión gana siempre:** borra el pase que hubiera, cierra la sesión en el servidor y recarga como el 30/12. Si se pulsa mientras llega el pase, no se guarda ni se usa.
+- **Sin conexión** (o con la plataforma reiniciándose) no recarga y lo dice. Si algo se estaba guardando, espera a que termine.
+- **«Ver como»:** vuelve antes a la cuenta del administrador. La vista de otra persona no se lleva a la página nueva.
+- **«Cargar datos»:** si la página quedó abierta desde antes de un cambio, su aviso mandaba a recargar con F5, que cierra la sesión. Ahora lleva al botón «Recargar ahora».
+- **F5 sigue pidiendo la contraseña, a propósito.** El navegador no deja distinguir bien entre recargar y cerrar la pestaña: habría que tener un pase listo todo el tiempo, y quedaría vivo unos segundos cada vez que alguien la cierra. Además, quien recargue para salir dejaría su sesión abierta en un equipo compartido. Cubrirlo necesita OK del usuario (punto 72 de pendientes).
+- **La primera vez todavía la pide:** las pestañas abiertas desde antes de publicarlo tienen el botón de antes.
+- **No cambia:** las 8 horas, el «Último ingreso», el Historial (no es un ingreso), la CSP ni lo del 30/12. Sin tablas nuevas ni migración.
+- **Pruebas:** `sesion-recargar-31dic.test.js` (13, el servidor) y `sesion-recargar-pantalla-31dic.test.js` (20, la página). Con 25 daños puestos a propósito, los 25 se notaron.
+- **En un navegador de verdad, con personas inventadas:** 40 comprobaciones en cada tamaño (375, 768 y 1440), y 10 más al volver a abrir la pestaña cerrada y al duplicarla con el pase todavía vivo: pide la contraseña.
+- **Se revierte** con un PR que deshaga el merge.
+
+## 31/12/2026: MOBILIZE, un mes que empieza sin llamadas ya no sale como falla (v1.453.2)
+
+Pedido del usuario, tras el ensayo de las corridas de año nuevo: quitar la falsa alarma «la última consulta falló» sin tapar ninguna falla de verdad.
+
+- **Qué pasaba:** MOBILIZE pide el mes entero en cada corrida. Enero de 2027 empieza con festivo, sábado y domingo: del 2 al 4 el mes no tiene ninguna llamada. Wolkvox puede contestar 404 a un reporte sin filas, y Tipificación, Encuesta, No conectadas y Flujo por hora quedaban en «error http 404». No se perdía nada: diciembre se escribe antes.
+- **La regla:** solo si el Flujo (`skill_1`) de esa misma corrida trajo bien el mes en curso, en cero, sin llamadas en skills sin mapear y sin nada guardado de ese mes, el 404 de los demás reportes de ese mes cuenta como «sin registros». El Flujo usa la misma clave y la misma conexión: si algo falla de verdad, falla ahí también.
+- **Sigue siendo falla:** 401, 403, 429, 500, sin conexión, un 404 del mes cerrado, un 404 con llamadas en el mes y un Flujo que no llegó.
+- **En pantalla:** Cargar datos agrega «enero de 2027 todavía no tiene datos» a los días sin datos cuando el mes que empieza está vacío, en todas las campañas. El Historial lo dice igual para MOBILIZE.
+- **Lo que no cubre:** el primer día con llamadas, si a un reporte puntual todavía no le llega ninguna fila (por ejemplo, ninguna encuesta), un 404 de ese reporte se sigue avisando.
+- **Sin consultas nuevas,** sin cambios en SSM ni migración. Las demás campañas piden día por día y ya tenían su regla.
+- **Ensayo local** de las corridas del 31/12 al 5/1 con un Wolkvox falso, en las cuatro formas en que contesta que no hay nada y con llamadas el sábado: MOBILIZE bien en todas y diciembre completo.
+- **Prueba:** `mobilize-mes-que-empieza-31dic.test.js` (16). **Se revierte** con un PR que deshaga el merge.
+
+## 02/01/2027: Usuarios, dos administradores con la misma cuenta abierta (v1.453.3)
+
+Pedido del usuario (punto 55): si la cuenta cambió desde que el administrador la abrió, no guardar encima, decir quién la cambió y cuándo, y ofrecer la versión actual sin perder de vista lo escrito. Que lo valide el servidor.
+
+- **Qué pasaba:** la pantalla mandaba la cuenta entera, con los permisos de cuando se cargó la lista. El segundo que guardaba borraba lo del primero sin que nadie lo notara. Si los dos suspendían la misma cuenta, el segundo la volvía a activar.
+- **La versión de la cuenta** (`server/cuentas-version.js`) son dos partes: el momento del último cambio hecho por un administrador y una huella de lo que se ve (nombre, usuario, rol, estado, permisos y campaña). La primera cubre la contraseña, que no se ve; la segunda, un ajuste hecho por una migración, que se avisa sin culpar a nadie.
+- **No son un cambio:** guardar sin modificar nada, que la persona entre o que cambie su propia contraseña. Sin eso, crear una cuenta y corregirla después de que la persona entrara daría un aviso falso.
+- **Las respuestas:** 409 (`CUENTA_CAMBIADA`) con quién, cuándo y la cuenta actual; 428 (`SIN_VERSION`) para una página abierta desde antes del cambio, que dice que se recargue. El permiso sobre la cuenta se revisa antes, y cada quien recibe de ella lo mismo que ve en su lista (`cuentaPara`).
+- **A la vez de verdad:** cifrar una contraseña toma un momento. Después de cifrarla se vuelve a comparar, y de ahí a la escritura no hay esperas. Dos cuentas renombradas a la vez al mismo usuario ya no dan error del servidor: la segunda dice que ya existe.
+- **Cambiar la contraseña con su propio botón no pide la versión:** es a propósito y no toca nada más. Sí cuenta como cambio para quien tenga la cuenta abierta.
+- **Migración `users_cambiada_v1`:** agrega dos columnas vacías a `users` (`cambiada_at`, `cambiada_por`). No toca ninguna cuenta.
+- **Pruebas:** `usuarios-dos-administradores-2ene.test.js` (17) y las que editan cuentas, con la versión. Revisado con dos navegadores a la vez a 375, 768 y 1440, con fondo claro y oscuro.
+- **Se revierte** con un PR que deshaga el merge; las dos columnas pueden quedarse.
+
 ## 31/12/2026: Inventario, firmar las actas dentro de SinCo (v1.454.0)
 
 Pedido del usuario (30/12, punto 68 de `docs/pendientes.md`). Va encima de «Usuarios de SinCo» (v1.452.0): solo firma la cuenta que Sistemas confirmó.

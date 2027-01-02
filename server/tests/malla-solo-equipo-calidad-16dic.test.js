@@ -11,7 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const bcrypt = require('bcryptjs');
-const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const { request, app, db, tokenFor, conVersion, MASTER_PASSWORD } = require('./helpers');
 const M = require('../malla');
 const P = require('../puntualidad');
 const { mallaSoloCalidadCuenta } = require('../db');
@@ -137,11 +137,11 @@ test('«Equipo Calidad»: la cuenta restringida lo arma completo', async () => {
 test('es de la persona: se pone y se quita en «Editar usuario», nadie se la quita a sí mismo y con otro rol no da acceso', async () => {
   const campanas = async (t) => (await pedir('GET', '/malla/campanas', t)).body.campanas.map((c) => c.nombre);
   // Ella misma no puede quitársela, ni por la edición del usuario ni por los permisos.
-  assert.equal((await pedir('PUT', '/users/' + id.solo, tk.solo, { perms: { isAdmin: true } })).status, 403);
-  assert.equal((await pedir('PUT', '/users/' + id.solo + '/perms', tk.solo, { perms: { isAdmin: true, mallaSoloCalidad: false } })).status, 403);
+  assert.equal((await pedir('PUT', '/users/' + id.solo, tk.solo, conVersion(id.solo, { perms: { isAdmin: true } }))).status, 403);
+  assert.equal((await pedir('PUT', '/users/' + id.solo + '/perms', tk.solo, conVersion(id.solo, { perms: { isAdmin: true, mallaSoloCalidad: false } }))).status, 403);
   assert.deepEqual(await campanas(tk.solo), [EQ]);
   // Otro administrador se la pone y se la quita a otra cuenta: vale en la siguiente petición, sin volver a entrar.
-  const poner = (v) => pedir('PUT', '/users/' + id.libre, tk.master, { nombre: 'Persona ms_libre', user: 'ms_libre', rol: 'ADMIN', perms: { isAdmin: true, mallaSoloCalidad: v } });
+  const poner = (v) => pedir('PUT', '/users/' + id.libre, tk.master, conVersion(id.libre, { nombre: 'Persona ms_libre', user: 'ms_libre', rol: 'ADMIN', perms: { isAdmin: true, mallaSoloCalidad: v } }));
   assert.equal((await poner(true)).status, 200);
   assert.deepEqual(await campanas(tk.libre), [EQ]);
   assert.equal((await poner(false)).status, 200);

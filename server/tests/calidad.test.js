@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { request, app, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const { request, app, tokenFor, MASTER_PASSWORD, conVersion } = require('./helpers');
 
 const auth = (t) => ({ Authorization: `Bearer ${t}` });
 const MES = require('../fecha-limites').fechaLimitesHoyColombia().slice(0, 7);
@@ -252,7 +252,7 @@ test('permisos por campana con espacios en el nombre (CLINICA AURORA)', async ()
   const grant = await request(app)
     .put(`/api/users/${id}/perms`)
     .set(auth(admin))
-    .send({ perms: { Calidad: true, 'campana_CLINICA AURORA': true } });
+    .send(conVersion(id, { perms: { Calidad: true, 'campana_CLINICA AURORA': true } }));
   assert.equal(grant.status, 200, JSON.stringify(grant.body));
 
   const t2 = await tokenFor(user, 'ClaveCalidad123');

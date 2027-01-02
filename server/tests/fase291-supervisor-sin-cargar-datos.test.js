@@ -7,7 +7,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { app, db, request, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const { app, db, request, tokenFor, MASTER_PASSWORD, conVersion } = require('./helpers');
 
 const H = (t) => ({ Authorization: 'Bearer ' + t });
 const CLAVE = 'ClavePrueba1234';
@@ -31,10 +31,10 @@ test('editar (PUT /users/:id) y cambiar permisos (PUT /users/:id/perms) de un SU
   const s = await crear('SUPERVISOR', { supervisa_MOBILIZE: true });
   // Una cuenta vieja con el permiso general (como si viniera de antes de la Fase 283).
   db.prepare('UPDATE users SET perms = ? WHERE id = ?').run(JSON.stringify({ supervisa_MOBILIZE: true, cargarDatos: true }), s.id);
-  const e = await request(app).put('/api/users/' + s.id).set(H(admin)).send({ nombre: 'Cuenta Sintética', user: s.user, rol: 'SUPERVISOR', perms: { supervisa_MOBILIZE: true, cargarDatos: true } });
+  const e = await request(app).put('/api/users/' + s.id).set(H(admin)).send(conVersion(s.id, { nombre: 'Cuenta Sintética', user: s.user, rol: 'SUPERVISOR', perms: { supervisa_MOBILIZE: true, cargarDatos: true } }));
   assert.equal(e.status, 200, JSON.stringify(e.body));
   assert.equal(permsDe(s.id).cargarDatos, false);
-  const p = await request(app).put('/api/users/' + s.id + '/perms').set(H(admin)).send({ perms: { supervisa_MOBILIZE: true, cargarDatos: true } });
+  const p = await request(app).put('/api/users/' + s.id + '/perms').set(H(admin)).send(conVersion(s.id, { perms: { supervisa_MOBILIZE: true, cargarDatos: true } }));
   assert.equal(p.status, 200, JSON.stringify(p.body));
   assert.equal(permsDe(s.id).cargarDatos, false);
   // Sigue cargando, pero solo de su cliente: /dashboard/cargas no lista otros clientes.

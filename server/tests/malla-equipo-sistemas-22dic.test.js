@@ -10,7 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const bcrypt = require('bcryptjs');
-const { request, app, db, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const { request, app, db, tokenFor, conVersion, MASTER_PASSWORD } = require('./helpers');
 const L = require('../../public/js/malla-logic.js');
 const DL = require('../../public/js/dashboards-logic.js');
 const { fechaLimitesHoyColombia } = require('../fecha-limites');
@@ -120,7 +120,7 @@ test('«Mi malla»: cada persona del equipo ve solo su turno; el ADMIN también 
 });
 
 test('se marca y se quita en «Editar usuario»: vale en la siguiente petición, y nadie se la pone a sí mismo', async () => {
-  const poner = (t, u, p) => pedir('PUT', '/users/' + id[u], t, { perms: p });
+  const poner = (t, u, p) => pedir('PUT', '/users/' + id[u], t, conVersion(id[u], { perms: p }));
   for (const t of ['jefe', 'uno', 'otro']) assert.equal((await poner(t, t, { mallaAdminSistemas: true })).status, 403, t);
   assert.equal((await poner('jefe', 'otro', { mallaEquipoSistemas: true })).status, 403, 'administrar la malla no da gestión de usuarios');
   assert.equal((await poner('master', 'otro', { Inventario: true, mallaAdminSistemas: true })).status, 200);

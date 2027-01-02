@@ -5,7 +5,7 @@ const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { request, app, tokenFor, MASTER_PASSWORD } = require('./helpers');
+const { request, app, tokenFor, MASTER_PASSWORD, conVersion } = require('./helpers');
 const { ROLES } = require('../validation');
 const { dashModulosVisibles } = require('../../public/js/dashboards-logic.js');
 
@@ -26,7 +26,7 @@ test('SISTEMAS es un rol válido y el administrador lo asigna', async () => {
   const u = (await request(app).get('/api/users').set(H(admin))).body.find((x) => x.id === idSis);
   assert.equal(u.rol, 'SISTEMAS');
   // Cambiar de rol a SISTEMAS y de vuelta, por la ruta normal de edición.
-  assert.equal((await request(app).put('/api/users/' + idSis).set(H(admin)).send({ nombre: 'Persona Ficticia Sistemas', rol: 'SISTEMAS', perms: {} })).status, 200);
+  assert.equal((await request(app).put('/api/users/' + idSis).set(H(admin)).send(conVersion(idSis, { nombre: 'Persona Ficticia Sistemas', rol: 'SISTEMAS', perms: {} }))).status, 200);
 });
 
 test('SISTEMAS no ve ningún módulo ni datos de clientes', async () => {
