@@ -8,7 +8,7 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.453.3` (ver `server/package.json`, expuesta en
+- **Versión**: `1.453.4` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
 - **Usuarios, dos administradores a la vez (v1.453.3, 02/01; pedido del usuario, punto 55):** cada cuenta sale de `GET /users` con su `version` (`server/cuentas-version.js`): cuándo la cambió un administrador por última vez y una huella de lo que se ve de
   ella. Editar, cambiar permisos, suspender y eliminar exigen devolverla: si ya no es la misma, 409 con quién, cuándo y la cuenta actual; si no llega (página de antes), 428. Con contraseña nueva se vuelve a mirar después de cifrarla. Lo que hace la propia

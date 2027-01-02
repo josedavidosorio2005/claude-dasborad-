@@ -51,7 +51,8 @@ function openRoleDetail(roleKey){
   var isAux=roleKey==='AUX_ADMIN';
   document.getElementById('perms-roles-view').classList.add('hidden');
   document.getElementById('perms-detail-view').classList.remove('hidden');
-  document.getElementById('detail-title').textContent=role.icon+' '+role.label;
+  // 2/1/2027: el ícono viene escrito como código HTML (constants.js) y con textContent se veía el código. El lector de pantalla dice solo el nombre del rol.
+  document.getElementById('detail-title').innerHTML='<span aria-hidden="true">'+role.icon+'</span> '+esc(role.label);
   document.getElementById('regular-perm-card').classList.toggle('hidden',isAux);
   document.getElementById('aux-perm-card').classList.toggle('hidden',!isAux);
   if(isAux){
