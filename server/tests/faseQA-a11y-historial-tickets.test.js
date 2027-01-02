@@ -44,7 +44,8 @@ function pintarContador(n) {
 
 test('(b) la tarjeta «Sugerencias / Tickets» no tapa su texto visible con aria-label; los nuevos van al lector de pantalla', () => {
   const core = fs.readFileSync(path.join(PUB, 'js/dashboards-core.js'), 'utf8');
-  assert.match(core, /<div class="dash-label">'\+t\.label\+'<\/div>'\+\s*\(esTk\?'<span class="sr-only" data-tk-sr><\/span>':''\)/);
+  // 31/12/2026: la de «Mis actas por firmar» lleva su contador igual.
+  assert.match(core, /<div class="dash-label">'\+t\.label\+'<\/div>'\+\s*\(esTk\|\|esFir\?'<span class="sr-only" '\+\(esTk\?'data-tk-sr':'data-fir-sr'\)\+'><\/span>':''\)/);
   const con = pintarContador(4);
   assert.equal(con.tarjeta.attrs['aria-label'], undefined, 'sin aria-label en la tarjeta: su nombre es el texto visible');
   assert.equal(con.srTarjeta.textContent, ' (4 nuevos)');

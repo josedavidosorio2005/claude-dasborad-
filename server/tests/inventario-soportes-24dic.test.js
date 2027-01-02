@@ -233,7 +233,7 @@ test('pantalla: los mismos tipos del servidor, y la sección de la ficha con tod
   const src = fs.readFileSync(path.join(PUB, 'inventario-soportes.js'), 'utf8');
   assert.deepEqual(new Function('return ' + /const TIPOS = (\{[^}]*\})/.exec(src)[1])(), { ...SO.TIPOS });
   assert.ok(!/\son[a-z]+=["'`]/.test(src), 'sin manejadores en línea (CSP)');
-  assert.ok(/'inventario-codigos\.js', 'inventario-soportes\.js', 'inventario-enlace\.js', 'inventario-teclado\.js'\]/.test(fs.readFileSync(path.join(PUB, 'inventario-api.js'), 'utf8')), 'se carga al final');
+  assert.ok(/'inventario-codigos\.js', 'inventario-soportes\.js', 'inventario-enlace\.js', '\.\.\/js\/qr\.js', 'inventario-firma\.js', 'inventario-teclado\.js'\]/.test(fs.readFileSync(path.join(PUB, 'inventario-api.js'), 'utf8')), 'se carga al final');
   const a = abrir(DATOS, async () => ({ soportes: [fila(), fila({ id: 's2', tipo: 'devuelto', observacion: '', equipoId: 'viejo', actual: 'p1' }), fila({ id: 's3', equipoId: 'p2', actual: 'p2' }), fila({ id: 's4', borradoAt: '2026-12-24T16:00:00.000Z' })], activos: true }));
   a.run("openDetail('portatil','p1')"); a.el('#sopSec').dataset.id = 'p1'; await espera();
   assert.match(a.el('#mbody').junto, /<fieldset id="sopSec" data-id="p1">/);

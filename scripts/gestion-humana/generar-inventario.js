@@ -31,6 +31,7 @@
 // reemplazo antes de forzarlo. No imprime datos, solo tamaños.
 // Prueba guardiana: server/tests/faseP1-inventario-html.test.js (con un HTML de datos inventados).
 'use strict';
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
@@ -290,8 +291,6 @@ function cell(sk,k,v,r){`],
   ["· ${its.length} elemento(s)`);save();\n  pdfActa(acta);", "· ${its.length} elemento(s)`);save();if(!await INV_COD.numeradas([acta]))return;/* SinCo (24/12/2026) */\n  pdfActa(acta);"],
   ['function doActaFill(id){', 'async function doActaFill(id){'],
   ['${ACTA_T[a.tipo].t}`);save();pdfActa(a);', '${ACTA_T[a.tipo].t}`);save();if(!await INV_COD.numeradas([a]))return;pdfActa(a);'],
-  // El botón «PDF» de «Actas» sin conexión: un acta que todavía no se ha guardado salía con «Por asignar (…)» impreso. Ahora lo explica.
-  ['function pdfActa(acta){if(!window.jspdf){', 'function pdfActa(acta){if(INV_COD.sinNumero(acta))return;if(!window.jspdf){'],
   // 24/12/2026 (aprobado por el usuario): el número de un acta eliminada no se vuelve a usar nunca. Lo cuida el servidor (inv-estado.js), que pone todos los números; aquí ya no se calcula ninguno, y al eliminar un acta se dice.
   ["function actaNum(){const y=new Date().getFullYear();const n=DB.actas.filter(a=>String(a.numero).includes('-'+y+'-')).length+1;return `ACT-${y}-${String(n).padStart(4,'0')}`}\n/* subir PDF firmado", '/* subir PDF firmado'],
   ['¿Eliminar el registro del acta <b>${esc(a.numero)}</b>?${a.firmada?', '¿Eliminar el registro del acta <b>${esc(a.numero)}</b>? Su número no se vuelve a usar.${a.firmada?'],
@@ -324,10 +323,9 @@ const S={
   ["const base=[F('marca','Marca',{up:1}),F('modelo','Modelo'),F('serial','Serial')];",
     "const uno=t.rango==='torres',aio=uno&&INV_EQUIPOS.esTodoEnUno(t),base=[F('marca','Marca',{up:1}),F('modelo','Modelo'),...(uno?[F('serial',aio?'Serial del todo en uno':'Serial de la torre',{opc:1,x:['serial','serial de la torre']}),...PC()]:[F('serial','Serial')])];/* SinCo (28 y 30/12/2026) */"],
   ["['Datos del equipo',[...base,...cust]],COSTO()", "[aio?'Todo en uno':'Datos del equipo',[...base,...cust,...(uno&&!aio?[PANTALLA_ANTES()]:[])]],...(aio?[PANTALLA()]:[]),COSTO()"],
-  // El acta (y las listas de lo que tiene una persona): la pantalla va en la descripción de su único renglón; en el PDF, en su propia línea.
+  // El acta (y las listas de lo que tiene una persona): la pantalla va en la descripción de su único renglón.
   ['function itemsEq(sk,r){const out=[', "/* SinCo (28/12/2026): la pantalla que va con la torre o el todo en uno. */\nconst pantallaDe=r=>realV(r.serialpan)?['Pantalla: serial '+r.serialpan]:[];\nfunction itemsEq(sk,r){const out=["],
   ["desc:[eqName(r),r.procesador,r.ram,r.discod].filter(realV).join(' · '),serial:", "desc:[eqName(r),r.procesador,r.ram,r.discod,...pantallaDe(r)].filter(realV).join(' · '),serial:"],
-  ["const vals=[String(i+1),it.elem,it.codigo,(it.desc||'')+(it.comp!=='equipo'?", "const vals=[String(i+1),it.elem,it.codigo,(it.desc||'').replace(' · Pantalla: ','\\nPantalla: ')+(it.comp!=='equipo'?"],
   // El buscador al elegir un equipo mira seriales por su nombre (el de las listas ya mira todo el registro).
   ["r.serialdiadema,r.serial,r.sede].join(' ')).includes(q)))", "r.serialdiadema,r.serial,r.serialpan,r.sede].join(' ')).includes(q)))"],
   // 31/12/2026 (pedido del usuario): el serial de la pantalla que alguna torre ya tuviera guardado sale en la ficha, en la impresa y en el Excel; si no hay ninguno, no se nombra.
@@ -396,10 +394,6 @@ const UNICA_APP = [
   ["`<button class=\"btn pri\" ${A('openActaGen')}>${ic('pdf')} Generar acta manual</button>`,", "`${INV_UNICA.boton()}<button class=\"btn pri\" ${A('openActaGen')}>${ic('pdf')} Generar acta manual</button>`,"],
   ["${st==='firmada'?'Cerrada '+esc(fmtDT(a.firmada.fecha)):", "${st==='firmada'?(a.firmada.nota?esc(a.firmada.nota)+'<br>':'Cerrada ')+esc(fmtDT(a.firmada.fecha)):"],
   ["<td>${x.items.length} elemento(s)</td><td><span class=\"pill ${ACTA_ST[st][1]}\">${ACTA_ST[st][0]}</span></td>", "<td>${x.items.length} elemento(s)</td><td><span class=\"pill ${ACTA_ST[st][1]}\">${ACTA_ST[st][0]}</span>${x.firmada&&x.firmada.nota?`<br><small style=\"color:var(--muted)\">${esc(x.firmada.nota)}</small>`:''}</td>"],
-  // 30/12/2026 (pedido del usuario): el PDF lista también las actas que reúne, debajo de los elementos, y sus firmas nunca quedan solas en otra hoja.
-  ["else table(T.sec,acta.items);\n  if(y>215){d.addPage();y=20}", "else table(T.sec,acta.items);\n  y=INV_UNICA.enPdf(d,acta,y);/* SinCo (30/12/2026): las actas que reúne */\n  if(y>215){d.addPage();y=20}"],
-  ["  if(y>222){d.addPage();y=20}\n  d.setFontSize(9.5);d.setTextColor(40);const tl=", "  if(y>INV_UNICA.hasta(d,acta)){d.addPage();y=20}\n  d.setFontSize(9.5);d.setTextColor(40);const tl="],
-  ["if(y+needH>262){d.addPage();y=40}", "if(y+needH>(acta.todo?278:262)){d.addPage();y=40}"],
   ["<button class=\"btn\" ${A('openActaGen',id)}>${ic('pdf')} Acta de entrega</button>`:''}", "<button class=\"btn\" ${A('openActaGen',id)}>${ic('pdf')} Acta de entrega</button>${INV_UNICA.boton(id)}`:''}"],
 ];
 const UNICA_GH = [
@@ -422,14 +416,20 @@ const CAMBIO_GH = [
   ["setAgent(sk,r,null,'',`Cambio · ${mot}`)", "setAgent(sk,r,null,'',`Cambio por ${title(nk,n)} · ${mot}`)"],
   ["render();openAgente(aid);toast(`Cambio registrado:", "render();if(DE_LISTA)closeModal();else openAgente(aid);toast(`Cambio registrado:"],
 ];
-// Pedido del usuario (30/12/2026): en el PDF de un acta, los datos del agente salen completos. Solo se dibujaba el primer renglón y un nombre de más de unas 27 letras quedaba cortado. Van en dos renglones
-// más pequeños dentro de la misma fila: así el acta ocupa las mismas hojas. Con datos cortos, el PDF es idéntico al de antes.
-const DATOS_APP = [
-  ["    kv.forEach((p,i)=>{const x=M+(i%2)*cw,yy=y+Math.floor(i/2)*8;box(x,yy,cw,8);", "    /* SinCo (30/12/2026): el dato sale completo. Si no cabe en un renglón, va en dos más pequeños en la misma fila; solo crece con tres o más. */\n    const parte=t=>{d.setFont('helvetica','normal');d.setFontSize(10);const l=d.splitTextToSize(String(t||''),cw-32);if(l.length<2)return{l,s:10};d.setFontSize(8.5);return{l:d.splitTextToSize(String(t),cw-32),s:8.5}},rs=kv.map(p=>parte(p[1]));\n    kv.forEach((p,i)=>{const x=M+(i%2)*cw,{l,s}=rs[i],h=Math.max(8,...rs.slice(i-i%2,i-i%2+2).map(r=>r.l.length*3.45+1.1)),c=y+h/2;box(x,y,cw,h);"],
-  ["d.text(p[0].toUpperCase(),x+3,yy+5.2);d.setFont('helvetica','normal');d.setFontSize(10);", "d.text(p[0].toUpperCase(),x+3,c+1.2);d.setFont('helvetica','normal');d.setFontSize(s);"],
-  ["d.text(d.splitTextToSize(String(p[1]||''),cw-32)[0]||'',x+30,yy+5.3)});y+=Math.ceil(kv.length/2)*8+6};", "d.text(l,x+30,c+s*.13-(l.length-1)*s*.203);if(i%2||i===kv.length-1)y+=h});y+=6};"],
-];
 const conRevision = (js, lista) => lista.reduce((t, [antes, despues]) => una(t, antes, despues), js);
+
+// 30/12/2026 (docs/pendientes.md, punto 68): la hoja de un acta la dibuja también el servidor, cuando la persona la firma en SinCo. Los tipos, los textos y el dibujo de su HTML viven en
+// inventario-acta.js, a mano, que usan los dos, con lo que se le ha cambiado en SinCo; aquí se quitan de la app. La huella es la de cada trozo como viene en su HTML: si en otro cambia, esto avisa, y
+// ese cambio se pasa a mano a inventario-acta.js. Va antes que los demás pasos.
+const HOJA = [
+  ['const ACTA_T={', 'const actaSt=', '613b1b9096a73957d7ac23ef80cac411c9c04854815d738dc9837469eb7c9dc0', 'const ACTA_T=INV_ACTA.TIPOS;/* SinCo (30/12/2026): la hoja de un acta, en inventario-acta.js */\n'],
+  ['function pdfActa(acta){', '\nfunction dlActa(', '70c1e0e8febc66b109c221e1629986633842dfa799ce89c7f6a038612effced3',
+    "function pdfActa(acta){if(INV_COD.sinNumero(acta))return;if(!window.jspdf){toast('No se pudo cargar el generador de PDF.',true);return}\n  download(INV_ACTA.nombre(acta),INV_ACTA.dibujar(window.jspdf.jsPDF,acta,{reune:INV_ACTA.reune(DB.actas,acta),qr:INV_FIRMA.qr(acta)}).output('blob'))}\n"],
+];
+const conHoja = (js) => HOJA.reduce((t, [ini, fin, huella, nuevo]) => {
+  if (crypto.createHash('sha256').update(ini + entre(t, ini, fin)).digest('hex') !== huella) throw new Error(`en su HTML cambió la hoja de las actas (${ini}): pasa ese cambio a inventario-acta.js y pon aquí la huella nueva`);
+  return tramo(t, ini, fin, nuevo);
+}, js);
 
 function adaptarApp(js) {
   // Pedido de Edwin (09/12/2026): sin el texto de arriba del Panel general.
@@ -475,6 +475,8 @@ function adaptarApp(js) {
   js = conCodigos(js);
   // h) Varios elementos a una persona (Jhojan, 23/12/2026): ver VARIOS.
   for (const [antes, despues] of VARIOS_APP) js = una(js, antes, despues);
+  // La hoja de un acta, en un archivo que usa también el servidor (30/12/2026): ver HOJA.
+  js = conHoja(js);
   // i) La revisión del 23/12/2026: ver REVISION_APP.
   js = conRevision(js, REVISION_APP);
   // j) «Torre / Todo en uno» en un solo registro (Bryan, 28/12/2026): ver TODO_EN_UNO.
@@ -485,8 +487,6 @@ function adaptarApp(js) {
   js = conRevision(js, UNICA_APP);
   // m) «Cambiar» en un solo paso (30/12/2026): ver CAMBIO_APP.
   js = conRevision(js, CAMBIO_APP);
-  // n) Los datos del agente, completos en el PDF (30/12/2026): ver DATOS_APP.
-  js = conRevision(js, DATOS_APP);
   if (/localStorage|indexedDB/.test(js)) throw new Error('quedó un guardado en el navegador');
   if ((js.match(/SEED_RAW\s*=/g) || []).length !== 1 || !js.includes('const SEED_RAW={};')) throw new Error('la plantilla no quedó vacía');
   return js;
@@ -625,7 +625,7 @@ const CSS_CAMBIO = `
 @media (max-width:768px){.f .dest label{min-height:44px;box-sizing:border-box}} /* «¿A dónde pasa?», para el dedo */
 `;
 const GUIONES = `<script src="inventario-rangos.js"></script>
-<!-- Carga inventario-equipos.js, inventario-acta-unica.js, inventario-app.js, inventario-gh.js, inventario-codigos.js, inventario-soportes.js, inventario-enlace.js e inventario-teclado.js, en ese orden. -->
+<!-- Carga inventario-equipos.js, inventario-acta.js, inventario-acta-unica.js, inventario-app.js, inventario-gh.js, inventario-codigos.js, inventario-soportes.js, inventario-enlace.js, ../js/qr.js, inventario-firma.js e inventario-teclado.js, en ese orden. -->
 <script src="inventario-api.js"></script>`;
 
 const CABEZA = (nombre, que) => `// ${nombre} — GENERADO por scripts/gestion-humana/generar-inventario.js (P1, 07/12/2026) desde el Inventario
@@ -702,7 +702,7 @@ ${GUIONES}
   return archivos;
 }
 
-module.exports = { BLOQUES, UBICACION_OPCIONAL, CODIGOS, EXCEL, VARIOS, VARIOS_APP, CSS_CODIGOS, CSS_REVISION, GUIONES, REVISION_APP, REVISION_GH, TODO_EN_UNO, EQUIPOS_APP, EQUIPOS_GH, DESCARGA_GH, UNICA_APP, UNICA_GH, CAMBIO_APP, CAMBIO_GH, DATOS_APP, CSS_DESCARGA, CSS_EQUIPOS, CSS_UNICA, CSS_CAMBIO, conRevision, conCodigos, extraer, generar, cspInventario };
+module.exports = { BLOQUES, UBICACION_OPCIONAL, CODIGOS, EXCEL, VARIOS, VARIOS_APP, CSS_CODIGOS, CSS_REVISION, GUIONES, REVISION_APP, REVISION_GH, TODO_EN_UNO, EQUIPOS_APP, EQUIPOS_GH, DESCARGA_GH, UNICA_APP, UNICA_GH, CAMBIO_APP, CAMBIO_GH, HOJA, conHoja, CSS_DESCARGA, CSS_EQUIPOS, CSS_UNICA, CSS_CAMBIO, conRevision, conCodigos, extraer, generar, cspInventario };
 
 if (require.main === module) {
   const [, , origen, repo] = process.argv;

@@ -354,6 +354,8 @@ var MOTION_DIALOGOS_SIMPLES = {
   'modal-reporte-pdf': function () { if (typeof reportePdfCerrar === 'function') reportePdfCerrar(); },
   // Fase 356: «Sugerencias / Tickets».
   'modal-tickets': function () { if (typeof ticketsCerrar === 'function') ticketsCerrar(); },
+  // 31/12/2026: «Mis actas por firmar».
+  'modal-firmas': function () { if (typeof firmasCerrar === 'function') firmasCerrar(); },
   // Fase 358: «Malla de turnos».
   'modal-malla': function () { if (typeof mallaCerrar === 'function') mallaCerrar(); },
   // 15/12: «Mi malla» se abre desde dentro de Calidad, que deja inerte el resto de la página. Sin estar aquí salía
@@ -404,7 +406,7 @@ if (typeof document !== 'undefined' && typeof document.getElementById === 'funct
 // cierran. Los diálogos chicos encima de ellas (confirmaciones, formularios) siguen igual. Al salir
 // de sesión y con «Ver como» se siguen cerrando todas (cerrar-ventanas.js).
 var VENTANAS_MODULO = ['calidad-overlay', 'gd-overlay', 'stv-overlay', 'gerencia-overlay', 'inventario-overlay',
-  'modal-malla', 'modal-tickets', 'cargas-overlay', 'centro-overlay', 'dashcfg-overlay', 'supervisar-lider-overlay', 'is-overlay', 'th-overlay']; // + GH1, + P1
+  'modal-malla', 'modal-tickets', 'modal-firmas', 'cargas-overlay', 'centro-overlay', 'dashcfg-overlay', 'supervisar-lider-overlay', 'is-overlay', 'th-overlay']; // + GH1, + P1
 function esVentanaModulo(id) { return VENTANAS_MODULO.indexOf(id) !== -1; }
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
   // En captura: el clic directo sobre el fondo de una ventana de módulo no llega a sus propios

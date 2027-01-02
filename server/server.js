@@ -443,6 +443,7 @@ function createApp() {
   api.use(require('./routes/activos')); // inventario anterior, retirado en P5: responde 410
   api.use(require('./routes/gh-estado')); // Fase GH2: «Talento humano» (ADMIN; GESTION_HUMANA con GH_ROL_ACTIVO=1)
   api.use(require('./routes/inv-estado')); // P2 (07/12/2026): el Inventario de Edwin (ADMIN y SISTEMAS)
+  api.use(require('./routes/firmas')); // 30/12/2026: lo que cada quien tiene por firmar
   api.use(require('./routes/tickets')); // Fase 356: Sugerencias / Tickets
   api.use(require('./routes/malla')); // Fase 358: Malla de turnos
 

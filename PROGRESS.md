@@ -8,8 +8,11 @@ narrativo de cada fase, fase por fase, vive en
 
 ## Estado actual
 
-- **Versión**: `1.453.3` (ver `server/package.json`, expuesta en
+- **Versión**: `1.454.0` (ver `server/package.json`, expuesta en
   `/api/health` y en el menú de usuario de cada página).
+- **Inventario Sistemas, firmar las actas en SinCo (v1.454.0, 31/12; pedido del usuario):** punto 68 de pendientes. `server/firmas.js` (tabla `firmas_pedidos`) es una pieza aparte: el pedido, la persona, la huella y el PDF, sin saber de actas; lo del Inventario va en `server/inv-firmas.js` y se registra ahí.
+  Firma solo la cuenta que Sistemas confirmó (`inv_enlaces`); para las demás el pedido no existe. Se guarda copia de lo que se firma: si el acta cambia, el pedido ya no sirve. La hoja sale de un solo archivo (`inventario-acta.js`), en la pantalla y en el servidor. Lo dibujado viaja como trazos, queda solo en el PDF
+  y no se guarda en el navegador. Pantallas: `public/js/firmas.js` (la persona) e `inventario-firma.js` (Sistemas); el código QR, `public/js/qr.js`, sin nada de afuera. Una firmada en SinCo no se edita (`revisarFirmadas`). Pruebas: `firmas-30dic`, `firmas-firmar-31dic` y `firmas-pantalla-31dic`.
 - **Usuarios, dos administradores a la vez (v1.453.3, 02/01; pedido del usuario, punto 55):** cada cuenta sale de `GET /users` con su `version` (`server/cuentas-version.js`): cuándo la cambió un administrador por última vez y una huella de lo que se ve de
   ella. Editar, cambiar permisos, suspender y eliminar exigen devolverla: si ya no es la misma, 409 con quién, cuándo y la cuenta actual; si no llega (página de antes), 428. Con contraseña nueva se vuelve a mirar después de cifrarla. Lo que hace la propia
   persona (entrar, cambiar su clave) no cuenta. Migración `users_cambiada_v1`: agrega `cambiada_at` y `cambiada_por`, vacías. En la ventana, `muMostrarChoque` y `muCargarActual` (`users.js`); los interruptores de Permisos van en fila (`persistPerms`). Al abrir una
@@ -1728,3 +1731,4 @@ mismo orden):
 - Tickets, Soporte: tablero de Sistemas por mes y por falla, y fallas más exactas (v1.453.0, 2026-12-31).
 - «Recargar ahora» conserva la sesión, con su misma hora de vencimiento (v1.453.1, 2026-12-31).
 - MOBILIZE: un mes que empieza sin llamadas ya no sale como falla en Cargar datos (v1.453.2, 2026-12-31).
+- Inventario Sistemas: firmar las actas dentro de SinCo, con código QR (v1.454.0, 2026-12-31).

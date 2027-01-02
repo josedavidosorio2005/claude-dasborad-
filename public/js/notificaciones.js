@@ -51,6 +51,7 @@ function notifRecibir(clave, datos) {
   var f = _notif.fuentes[clave] || (_notif.fuentes[clave] = { n: 0, conocido: null });
   var d = datos || {}, primera = f.conocido === null, e = notifEvaluar(f.conocido, d.ultimo);
   f.n = Math.max(0, Math.floor(Number(d.n) || 0));
+  f.sale = f.sale || f.n > 0 || !d.callada; // 31/12/2026: `callada` = sin campana hasta que haya algo; lo primero que llegue sí suena
   f.conocido = e.conocido;
   notifPintar();
   if (primera) {
@@ -183,7 +184,7 @@ function notifPintar() {
   var claves = Object.keys(_notif.fuentes), activo = notifSonidoActivo();
   var total = claves.reduce(function (t, k) { return t + _notif.fuentes[k].n; }, 0);
   Array.prototype.forEach.call(document.querySelectorAll('.notif'), function (caja) {
-    caja.classList.toggle('hidden', !claves.length);
+    caja.classList.toggle('hidden', !claves.some(function (k) { return _notif.fuentes[k].sale; }));
     caja.querySelector('.notif-btn').setAttribute('aria-label', notifEtiqueta(total));
     var num = caja.querySelector('.notif-num');
     num.textContent = total ? notifCantidad(total) : '';
@@ -218,7 +219,12 @@ function notifAlternarPanel(boton, panel) {
   if (typeof closeSidebar === 'function') closeSidebar();
   panel.querySelector('.notif-estado').textContent = '';
   panel.hidden = false;
+  _notifUbicar(panel);
   boton.setAttribute('aria-expanded', 'true');
+}
+// 31/12/2026: con el celular acostado o la ventana angosta, la barra va llena y la campana queda hacia la izquierda: el panel se corre lo justo para no salirse.
+function _notifUbicar(panel) {
+  panel.style.setProperty('--notif-corre', Math.min(0, panel.parentNode.getBoundingClientRect().right - panel.offsetWidth - 12) + 'px');
 }
 // Cierra el panel abierto. Con devolverFoco (Escape), el foco vuelve a la campana.
 function notifCerrarPanel(devolverFoco) {
@@ -236,6 +242,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined' && document
   notifMontar();
   document.addEventListener('click', function (e) { if (!(e.target.closest && e.target.closest('.notif'))) notifCerrarPanel(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') notifCerrarPanel(true); });
+  window.addEventListener('resize', function () { Array.prototype.forEach.call(document.querySelectorAll('.notif-panel'), function (p) { if (!p.hidden) _notifUbicar(p); }); });
   // Silenciar en una pestaña vale para las demás del mismo usuario.
   window.addEventListener('storage', function (e) { if (e.key === _notifClaveSonido()) notifPintar(); });
 }

@@ -99,7 +99,7 @@ Pueden estar superadas por lo que se hizo después. **Recomendación:** pasarle 
 
 | # | Qué es | Cómo |
 |---|---|---|
-| 68 | **Inventario Sistemas: firmar las actas dentro de SinCo** (pedido del usuario, 30/12) | El plan corto está [al final](#plan-firmar-las-actas-dentro-de-sinco-punto-68). La primera parte, qué usuario es de cada persona, está hecha (v1.452.0). Falta el pedido de firma y lo demás |
+| 68 | **Inventario Sistemas: firmar las actas dentro de SinCo** (pedido del usuario, 30/12) | El plan corto está [al final](#plan-firmar-las-actas-dentro-de-sinco-punto-68). Está construido (v1.452.0, qué usuario es de cada persona; v1.454.0, la firma) y espera el OK del usuario para publicarlo |
 
 ### Lo hace el usuario, sin código
 
@@ -180,12 +180,12 @@ Se envían cuando Edwin decida. «[nombre]» se cambia al pegarlo; el autor se v
 
 ## Plan: firmar las actas dentro de SinCo (punto 68)
 
-**Hecho (30/12, v1.452.0):** qué cuenta es de cada persona (`server/inv-enlace.js`). **Lo demás no está construido.** Subir a mano el PDF firmado sigue igual, para quien no tenga usuario.
+**Hecho:** qué cuenta es de cada persona (30/12, v1.452.0, `server/inv-enlace.js`) y todo lo demás (31/12, v1.454.0). Subir a mano el PDF firmado sigue igual, para quien no tenga usuario.
 
 **Lo primero, ya hecho: saber qué cuenta es de qué persona.** Sin ese enlace, nadie podría estar seguro de que firma quien es.
 
 - **Decidido por el usuario (30/12):** lo confirma Sistemas, una sola vez por persona, y nunca se enlaza solo por el nombre. SinCo le puede proponer una cuenta; hasta que Sistemas la confirme, no hay enlace.
-- Una persona, una cuenta. Queda quién lo confirmó y cuándo. Falta: que cambiarlo anule los pedidos que estén sin firmar (va con el pedido de firma).
+- Una persona, una cuenta. Queda quién lo confirmó y cuándo. Cambiarlo anula los pedidos que estén sin firmar.
 - **El mismo enlace le sirve a «¿Cuál de tus equipos?» de Tickets › Soporte** (decidido el 30/12). Hecho: la pregunta sale a quien ya tenga su usuario confirmado.
 - **Quien tiene equipos y no tiene usuario sigue firmando en papel, como hoy** (decidido el 30/12).
 
@@ -194,12 +194,12 @@ Se envían cuando Edwin decida. «[nombre]» se cambia al pegarlo; el autor se v
 | Parte | Decisión |
 |---|---|
 | La firma, pieza aparte | `server/firmas.js`: pedido, persona, huella, estado y archivo, sin saber nada del Inventario. Lo del Inventario va en otro archivo. Así sirve después en Gestión Humana |
-| Lo que se firma | Al pedir la firma, el servidor guarda una copia del acta con su huella. Si el acta cambia o se anula, el pedido deja de servir en ese mismo guardado |
+| Lo que se firma | Al pedir la firma, el servidor guarda una copia del acta con su huella. Si el acta cambia o se anula, el pedido deja de servir |
 | El PDF | Lo arma el servidor con el mismo código que hoy lo dibuja en el navegador (sale a un archivo que usan los dos) y la misma librería del repo. Probado el 30/12: funciona en el servidor. Sin librerías nuevas |
 | La firma en la hoja | Viaja como trazos, no como imagen. El servidor revisa que no esté en blanco, la dibuja en el PDF y no la guarda aparte: no hay cómo ponerla en otra acta |
-| Al quedar firmada | La misma regla de hoy (`cerrar`, en `inventario-acta-unica.js`), que pasa a un archivo que usan los dos. El PDF va al S3 privado de las actas, con su huella |
+| Al quedar firmada | La misma regla de hoy (`cerrar`), que pasó a un archivo que usan los dos (`inventario-acta.js`). El PDF va al S3 privado de las actas, con su huella |
 | El código QR | Solo lleva la dirección de SinCo y un número al azar. Pide iniciar sesión y abre el acta únicamente a su dueño. Se dibuja con código propio: sin páginas externas y sin tocar la CSP |
 | Si se corta el internet | Cada firma lleva un número de un solo uso. Lo dibujado sigue en la pantalla; al reintentar, si ya había llegado, el servidor contesta lo mismo y no firma dos veces |
-| Avisos | La campana y el sonido de siempre: a la persona, «Mis actas por firmar»; a Sistemas, cuando firma o escribe «No estoy de acuerdo». Sin consultas nuevas al entrar |
+| Avisos | La campana y el sonido de siempre: a la persona, «Mis actas por firmar»; a Sistemas, cuando alguien escribe «No estoy de acuerdo». Si la persona firma, la ventana del código cambia sola. Una consulta pequeña al entrar y cada 3 minutos, solo empleados |
 
-**En este orden:** (1) el enlace (hecho), el pedido y «Mis actas por firmar»; (2) firmar y el PDF del servidor; (3) «No estoy de acuerdo», cambios y anulaciones; (4) el QR; (5) pruebas de permisos por rol, suite completa y capturas a 375, 768 y 1440, y el celular acostado.
+**Para después, sin construir:** firmar documentos de Gestión Humana con la misma pieza (`server/firmas.js`).

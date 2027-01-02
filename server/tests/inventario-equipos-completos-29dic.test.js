@@ -122,5 +122,5 @@ test('el generador: cada cambio está una sola vez en lo que se sirve; si Edwin 
   }
   const lee = (f) => fs.readFileSync(path.join(PUB, f), 'utf8').replace(/\r\n/g, '\n');
   assert.ok(lee('inventario.css').includes('\n' + G.CSS_EQUIPOS.trim() + '\n' + G.CSS_REVISION.trim()), 'la hoja de la revisión sigue de última'); assert.ok(lee('inventario.html').includes(G.GUIONES));
-  assert.match(lee('inventario-api.js'), /cargarApp\(\['inventario-equipos\.js', 'inventario-acta-unica\.js', 'inventario-app\.js',/, 'antes de la app, que lo usa al pintar por primera vez');
+  assert.match(lee('inventario-api.js'), /cargarApp\(\['inventario-equipos\.js', 'inventario-acta\.js', 'inventario-acta-unica\.js', 'inventario-app\.js',/, 'antes de la app, que lo usa al pintar por primera vez');
 });

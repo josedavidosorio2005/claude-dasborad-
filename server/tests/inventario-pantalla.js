@@ -7,7 +7,7 @@ const vm = require('vm');
 const API = require('../../public/gestion-humana/inventario-api.js');
 
 const PUB = path.join(__dirname, '..', '..', 'public', 'gestion-humana');
-const GUIONES = ['inventario-rangos.js', 'inventario-equipos.js', 'inventario-acta-unica.js', 'inventario-app.js', 'inventario-gh.js', 'inventario-codigos.js', 'inventario-soportes.js', 'inventario-enlace.js'].map((f) => new vm.Script(fs.readFileSync(path.join(PUB, f), 'utf8'), { filename: f }));
+const GUIONES = ['../js/qr.js', 'inventario-rangos.js', 'inventario-equipos.js', 'inventario-acta.js', 'inventario-acta-unica.js', 'inventario-app.js', 'inventario-gh.js', 'inventario-codigos.js', 'inventario-soportes.js', 'inventario-enlace.js', 'inventario-firma.js'].map((f) => new vm.Script(fs.readFileSync(path.join(PUB, f), 'utf8'), { filename: f }));
 const espera = async (n = 12) => { for (let i = 0; i < n; i++) await new Promise((r) => setImmediate(r)); };
 function caja(sel) {
   const clases = new Set(sel === '#modal' || sel === '#ask' ? ['hide'] : []), oye = {};
@@ -32,11 +32,11 @@ function abrir(datos, red, guarda, antes) {
   const guardado = { inventario_activos_inconexion_v1: JSON.stringify({ v: 2, ...datos }) }, orden = [];
   const soportes = API.crearSoportes({ api: (m, r, c) => { orden.push(m + ' ' + r); return red(m, r, c); }, aBase64: async (b) => Buffer.from(await b.arrayBuffer()).toString('base64'), subida: (p) => p, guardarAhora: async () => { orden.push('guarda'); return guarda || { ok: true }; } });
   const ctx = vm.createContext({ console, setTimeout: () => 0, clearTimeout: nada, addEventListener: nada, dispatchEvent: nada, NodeFilter: {}, scrollTo: nada, print: nada, innerWidth: 1440, innerHeight: 900, Uint8Array, FileReader: class { readAsDataURL() { this.result = 'data:x'; this.onload(); } },
-    Image: class { set src(v) { setImmediate(() => this.onerror()); } }, navigator: { userAgent: 'prueba', platform: 'Win32', maxTouchPoints: 0 }, location: { hash: '', href: 'http://localhost/' }, history: { replaceState: nada }, Blob, URL: { createObjectURL: () => 'blob:x', revokeObjectURL: nada }, Event: class {},
+    Image: class { set src(v) { setImmediate(() => this.onerror()); } }, navigator: { userAgent: 'prueba', platform: 'Win32', maxTouchPoints: 0 }, location: { hash: '', href: 'http://localhost/' }, history: { replaceState: nada }, Blob, TextEncoder, URL: Object.assign(class extends URL {}, { createObjectURL: () => 'blob:x', revokeObjectURL: nada }), Event: class {},
     open: () => ({ close() { orden.push('cierra la pestaña'); } }),
     document: { createTreeWalker: () => ({ nextNode: () => false }), body: caja('body'), head: caja('head'), addEventListener: nada, getElementById: (id) => el('#' + id), querySelector: el, querySelectorAll: () => [], createElement: () => caja('nuevo') },
     INV_STORE: { getItem: (k) => (k in guardado ? guardado[k] : null), setItem: (k, v) => { guardado[k] = String(v); } },
-    SINCO_INV: { CONFIRMAR: {}, revisarCopia: nada, archivos: () => ({ put: async () => {}, get: async () => null, del: async () => {} }), soportes, codigos: { leer: async () => ({ rangos: [], cargas: [] }), guardarAhora: async () => ({ ok: true }) }, enlaces: { leer: async () => ({ personas: [], cuentas: [] }) } } });
+    SINCO_INV: { CONFIRMAR: {}, revisarCopia: nada, archivos: () => ({ put: async () => {}, get: async () => null, del: async () => {} }), soportes, codigos: { leer: async () => ({ rangos: [], cargas: [] }), guardarAhora: async () => ({ ok: true }) }, enlaces: { leer: async () => ({ personas: [], cuentas: [] }) }, firmas: { leer: async () => ({ firmas: {} }) } } });
   ctx.window = vm.runInContext('globalThis', ctx);
   if (antes) antes(ctx);
   for (const g of GUIONES) g.runInContext(ctx);
