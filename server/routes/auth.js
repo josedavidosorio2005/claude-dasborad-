@@ -6,7 +6,8 @@ const { hashContrasena, necesitaRehash, compararIgualandoTiempo, compararSinUsua
 const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const config = require('../config');
 const db = require('../db');
-const { signToken, requireActor, revocarToken, sesionEnTope, inicioDeSesion } = require('../auth');
+const { signToken, tokenDeLaSesion, requireActor, revocarToken, sesionEnTope, inicioDeSesion, permisosDeCuenta } = require('../auth');
+const { PASE_SEGUNDOS, crearPase, usarPase } = require('../pase-recarga');
 const { validate, schemas } = require('../validation');
 const { fechaLimitesAhoraColombiaStr } = require('../fecha-limites');
 const {
@@ -159,6 +160,16 @@ function registrarLogin(req, accion, targetRow, detalle) {
   });
 }
 
+// Lo que recibe el navegador de quien entra: al iniciar sesión y al volver de «Recargar ahora».
+const CUENTA_MAESTRO = Object.freeze({ id: null, nombre: 'Administrador', user: MASTER_ADMIN_USER, rol: 'ADMIN', isMasterAdmin: true });
+function cuentaPropia(row) {
+  const pub = toPublicUser(row);
+  // Fase 283: el navegador recibe los permisos EFECTIVOS de la propia cuenta (SUPERVISOR: por supervisa_).
+  // Fase 354: y con las sedes heredadas (Hospital La Maria), la misma regla que getActor.
+  pub.perms = permisosDeCuenta(row.rol, pub.perms);
+  return pub;
+}
+
 router.post(
   '/auth/login',
   loginLimiter,
@@ -176,11 +187,7 @@ router.post(
         return res.status(401).json({ error: 'Usuario o contraseña incorrectos' });
       }
       registrarLogin(req, 'LOGIN_OK', { nombre: 'Administrador', user: MASTER_ADMIN_USER, rol: 'ADMIN' }, '');
-      const token = signToken({ isMasterAdmin: true, rol: 'ADMIN' });
-      return res.json({
-        token,
-        user: { id: null, nombre: 'Administrador', user: MASTER_ADMIN_USER, rol: 'ADMIN', isMasterAdmin: true },
-      });
+      return res.json({ token: signToken({ isMasterAdmin: true, rol: 'ADMIN' }), user: CUENTA_MAESTRO });
     }
 
     // Fase 310: el usuario se compara sin distinguir mayusculas (la contrasena SI las distingue).
@@ -224,11 +231,7 @@ router.post(
     registrarLogin(req, 'LOGIN_OK', row, '');
 
     const token = signToken({ isMasterAdmin: false, userId: row.id, rol: row.rol, tokenVersion: row.token_version });
-    // Fase 283: el navegador recibe los permisos EFECTIVOS de la propia cuenta (SUPERVISOR: por supervisa_).
-    const pub = toPublicUser({ ...row, last_login_at: ahora });
-    // Fase 354: y con las sedes heredadas (Hospital La Maria), la misma regla que getActor.
-    pub.perms = require('../auth').permisosDeCuenta(row.rol, pub.perms);
-    res.json({ token, user: pub });
+    res.json({ token, user: cuentaPropia({ ...row, last_login_at: ahora }) });
   })
 );
 
@@ -322,6 +325,28 @@ router.post(
     res.json({ token });
   })
 );
+
+// 31/12/2026 (pedido del usuario): «Recargar ahora» sin volver a escribir la contraseña (pase-recarga.js). La página pide un pase antes de recargarse y la
+// nueva lo cambia por la MISMA sesión, con su misma hora de vencimiento. No es un ingreso: no cambia el «Último ingreso» ni queda como tal en el Historial.
+// Con «Ver como» no hay pase (bloqueoSoloLecturaVerComo) ni con un cambio de contraseña pendiente (requireActor).
+router.post('/auth/pase', requireActor, wrap((req, res) => {
+  res.json({ pase: crearPase(req.auth), segundos: PASE_SEGUNDOS });
+}));
+
+// El pase viene en Authorization, donde va el token: ahí no queda en ningún registro (ni en el de la app ni en el de Caddy), y sin cuerpo que leer sigue
+// en pie la regla de server.js de no leer el de quien no tiene sesión. Después, la puerta de siempre: requireActor revisa si la sesión se cerró o venció,
+// y si la cuenta se suspendió, se borró o cambió de contraseña. Rol y permisos se leen de la base en ese momento.
+function sesionDelPase(req, res, next) {
+  const [esquema, pase] = String(req.headers.authorization || '').split(' ');
+  const auth = esquema === 'Pase' && pase ? usarPase(pase) : null;
+  if (!auth) return res.status(401).json({ error: 'No autenticado' });
+  req.headers.authorization = 'Bearer ' + tokenDeLaSesion(auth);
+  next();
+}
+router.post('/auth/retomar', sesionDelPase, requireActor, wrap((req, res) => {
+  const row = req.actor.isMasterAdmin ? null : db.prepare('SELECT * FROM users WHERE id = ?').get(req.actor.id);
+  res.json({ token: tokenDeLaSesion(req.auth), user: row ? cuentaPropia(row) : CUENTA_MAESTRO });
+}));
 
 // Fase 113 (tema A): "cierre de sesion, si existe ese flujo" -- antes no
 // existia ningun endpoint de logout (JWT sin estado, el frontend solo
